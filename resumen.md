@@ -17,14 +17,12 @@
 
 ## Distribución del trabajo
 
-Reparto comunicado por el equipo:
-
-- Fernando Rubio Ortiz: implementación principal de la aplicación.
-- Laura Hinojosa Tortosa (`laurihsaa`): pruebas unitarias y funcionales.
-
-El historial Git disponible registra los commits bajo la cuenta `laurihsaa`;
-este dato no se presenta como autoría de Fernando. Ambos integrantes deben poder
-explicar el conjunto de la solución en la defensa individual.
+Laurihsaa (Laura Hinojosa Tortosa) y Fernando Rubio Ortiz realizaron la práctica
+en conjunto y participaron en el conjunto de la solución. Laura se centró más en
+las pruebas unitarias y funcionales, y Fernando en la implementación principal;
+este reparto refleja el énfasis de cada uno, no tareas exclusivas. Los cambios
+se publican desde la cuenta Git `laurihsaa`. Ambos deben poder explicar el
+conjunto de la solución en la defensa individual.
 
 ## Comandos, motivos y alternativas
 
