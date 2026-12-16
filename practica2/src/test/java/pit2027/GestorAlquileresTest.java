@@ -7,9 +7,11 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDate;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Rule;
@@ -24,22 +26,22 @@ public class GestorAlquileresTest {
     public void filtraVehiculosPorTipoYCategoria() {
         GestorAlquileres gestor = new GestorAlquileres();
 
-        assertEquals(3, gestor.obtenerVehiculos("Turismo").length);
-        assertEquals(1, gestor.obtenerVehiculos("Motocicleta", Categoria.SUPERIOR).length);
-        assertEquals(0, gestor.obtenerVehiculos("Avion").length);
+        assertEquals(3, gestor.obtenerVehiculos("Turismo").size());
+        assertEquals(1, gestor.obtenerVehiculos("Motocicleta", Categoria.SUPERIOR).size());
+        assertEquals(0, gestor.obtenerVehiculos("Avion").size());
     }
 
     @Test
     public void registraFiltraYDevuelveAlquileres() {
         GestorAlquileres gestor = new GestorAlquileres();
-        Cliente cliente = gestor.obtenerClientes()[0];
-        Vehiculo vehiculo = gestor.obtenerVehiculos("Turismo", Categoria.NORMAL)[0];
+        Cliente cliente = gestor.obtenerClientes().get(0);
+        Vehiculo vehiculo = gestor.obtenerVehiculos("Turismo", Categoria.NORMAL).get(0);
         Alquiler alquiler = new Alquiler(vehiculo, cliente,
                 LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 2));
 
         gestor.agregarAlquiler(alquiler);
         assertFalse(vehiculo.isDisponible());
-        assertEquals(1, gestor.obtenerAlquileres(cliente).length);
+        assertEquals(1, gestor.obtenerAlquileres(cliente).size());
         assertFalse(gestor.esClienteFrecuente(cliente, 2));
 
         gestor.devolverAlquiler(alquiler);
@@ -50,22 +52,40 @@ public class GestorAlquileresTest {
     @Test
     public void consideraFrecuenteAlClienteAlAlcanzarElUmbral() {
         GestorAlquileres gestor = new GestorAlquileres();
-        Cliente cliente = gestor.obtenerClientes()[0];
-        Vehiculo[] vehiculos = gestor.obtenerTodosLosVehiculos();
+        Cliente cliente = gestor.obtenerClientes().get(0);
+        List<Vehiculo> vehiculos = gestor.obtenerTodosLosVehiculos();
 
         assertFalse(gestor.esClienteFrecuente(cliente, 3));
         for (int i = 0; i < 3; i++) {
-            gestor.agregarAlquiler(new Alquiler(vehiculos[i], cliente,
+            gestor.agregarAlquiler(new Alquiler(vehiculos.get(i), cliente,
                     LocalDate.of(2026, 1, i + 1), LocalDate.of(2026, 1, i + 1)));
         }
         assertTrue(gestor.esClienteFrecuente(cliente, 3));
     }
 
+    @Test
+    public void registraMasDeMilAlquileresSinLimiteArtificial() {
+        GestorAlquileres gestor = new GestorAlquileres();
+        Cliente cliente = gestor.obtenerClientes().get(0);
+        List<Vehiculo> vehiculos = gestor.obtenerTodosLosVehiculos();
+
+        for (int i = 0; i < 1200; i++) {
+            Vehiculo vehiculo = vehiculos.get(i % vehiculos.size());
+            Alquiler alquiler = new Alquiler(vehiculo, cliente,
+                    LocalDate.of(2026, 1, 1).plusDays(i),
+                    LocalDate.of(2026, 1, 1).plusDays(i));
+            gestor.agregarAlquiler(alquiler);
+            gestor.devolverAlquiler(alquiler);
+        }
+
+        assertEquals(1200, gestor.obtenerAlquileres().size());
+    }
+
     @Test(expected = IllegalStateException.class)
     public void noPermiteAlquilarDosVecesUnVehiculoNoDisponible() {
         GestorAlquileres gestor = new GestorAlquileres();
-        Cliente cliente = gestor.obtenerClientes()[0];
-        Vehiculo vehiculo = gestor.obtenerVehiculos("Turismo")[0];
+        Cliente cliente = gestor.obtenerClientes().get(0);
+        Vehiculo vehiculo = gestor.obtenerVehiculos("Turismo").get(0);
         gestor.agregarAlquiler(new Alquiler(vehiculo, cliente,
                 LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 1)));
         gestor.agregarAlquiler(new Alquiler(vehiculo, cliente,
@@ -75,7 +95,7 @@ public class GestorAlquileresTest {
     @Test(expected = IllegalArgumentException.class)
     public void noPermiteRegistrarUnAlquilerDeUnClienteAjenoAlGestor() {
         GestorAlquileres gestor = new GestorAlquileres();
-        Vehiculo vehiculo = gestor.obtenerVehiculos("Turismo")[0];
+        Vehiculo vehiculo = gestor.obtenerVehiculos("Turismo").get(0);
         Cliente clienteAjeno = new Cliente("Cliente externo", "EXT");
 
         gestor.agregarAlquiler(new Alquiler(vehiculo, clienteAjeno,
@@ -85,8 +105,8 @@ public class GestorAlquileresTest {
     @Test
     public void guardaYRecuperaClientesVehiculosAlquileresYDisponibilidad() throws Exception {
         GestorAlquileres original = new GestorAlquileres();
-        Cliente cliente = original.obtenerClientes()[0];
-        Vehiculo vehiculo = original.obtenerVehiculos("Turismo", Categoria.NORMAL)[0];
+        Cliente cliente = original.obtenerClientes().get(0);
+        Vehiculo vehiculo = original.obtenerVehiculos("Turismo", Categoria.NORMAL).get(0);
         original.agregarAlquiler(new Alquiler(vehiculo, cliente,
                 LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 3),
                 PoliticasDePrecios.Oferton));
@@ -95,25 +115,25 @@ public class GestorAlquileresTest {
 
         GestorAlquileres recuperado = new GestorAlquileres();
         recuperado.cargarDatos(fichero.getAbsolutePath());
-        Alquiler[] alquileres = recuperado.obtenerAlquileres();
+        List<Alquiler> alquileres = recuperado.obtenerAlquileres();
 
-        assertEquals(original.obtenerClientes().length, recuperado.obtenerClientes().length);
-        assertEquals(original.obtenerTodosLosVehiculos().length,
-                recuperado.obtenerTodosLosVehiculos().length);
-        assertEquals(1, alquileres.length);
-        assertEquals(PoliticasDePrecios.Oferton, alquileres[0].getPoliticaPrecio());
-        assertSame(recuperado.obtenerClientes()[0], alquileres[0].getCliente());
-        assertSame(recuperado.obtenerVehiculos("Turismo", Categoria.NORMAL)[0],
-                alquileres[0].getVehiculo());
-        assertFalse(alquileres[0].getVehiculo().isDisponible());
-        assertNotSame(original.obtenerClientes()[0], recuperado.obtenerClientes()[0]);
+        assertEquals(original.obtenerClientes().size(), recuperado.obtenerClientes().size());
+        assertEquals(original.obtenerTodosLosVehiculos().size(),
+                recuperado.obtenerTodosLosVehiculos().size());
+        assertEquals(1, alquileres.size());
+        assertEquals(PoliticasDePrecios.Oferton, alquileres.get(0).getPoliticaPrecio());
+        assertSame(recuperado.obtenerClientes().get(0), alquileres.get(0).getCliente());
+        assertSame(recuperado.obtenerVehiculos("Turismo", Categoria.NORMAL).get(0),
+                alquileres.get(0).getVehiculo());
+        assertFalse(alquileres.get(0).getVehiculo().isDisponible());
+        assertNotSame(original.obtenerClientes().get(0), recuperado.obtenerClientes().get(0));
     }
 
     @Test
     public void rechazaDosAlquileresActivosDelMismoVehiculoSinCambiarElGestor() throws Exception {
         GestorAlquileres original = new GestorAlquileres();
-        Cliente cliente = original.obtenerClientes()[0];
-        Vehiculo vehiculo = original.obtenerVehiculos("Turismo", Categoria.NORMAL)[0];
+        Cliente cliente = original.obtenerClientes().get(0);
+        Vehiculo vehiculo = original.obtenerVehiculos("Turismo", Categoria.NORMAL).get(0);
         original.agregarAlquiler(new Alquiler(vehiculo, cliente,
                 LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 1)));
         File fichero = temporaryFolder.newFile("datos-duplicados.json");
@@ -126,15 +146,213 @@ public class GestorAlquileresTest {
         Files.write(fichero.toPath(), datos.toString(2).getBytes(StandardCharsets.UTF_8));
 
         GestorAlquileres destino = new GestorAlquileres();
-        Cliente[] clientesAntes = destino.obtenerClientes();
-        Vehiculo[] vehiculosAntes = destino.obtenerTodosLosVehiculos();
+        List<Cliente> clientesAntes = destino.obtenerClientes();
+        List<Vehiculo> vehiculosAntes = destino.obtenerTodosLosVehiculos();
         try {
             destino.cargarDatos(fichero.getAbsolutePath());
             org.junit.Assert.fail("Se deben rechazar alquileres activos duplicados");
         } catch (IllegalArgumentException expected) {
-            assertEquals(0, destino.obtenerAlquileres().length);
-            assertSame(clientesAntes[0], destino.obtenerClientes()[0]);
-            assertSame(vehiculosAntes[0], destino.obtenerTodosLosVehiculos()[0]);
+            assertEquals(0, destino.obtenerAlquileres().size());
+            assertSame(clientesAntes.get(0), destino.obtenerClientes().get(0));
+            assertSame(vehiculosAntes.get(0), destino.obtenerTodosLosVehiculos().get(0));
         }
+    }
+
+    @Test
+    public void filtraPorCriteriosIndividualesYParejasConFechasInclusivas() {
+        GestorAlquileres gestor = new GestorAlquileres();
+        Cliente primero = gestor.obtenerClientes().get(0);
+        Cliente segundo = gestor.obtenerClientes().get(1);
+        List<Vehiculo> vehiculos = gestor.obtenerTodosLosVehiculos();
+
+        registrarYDevolver(gestor, primero, vehiculos.get(0), LocalDate.of(2026, 1, 10));
+        registrarYDevolver(gestor, segundo, vehiculos.get(1), LocalDate.of(2026, 1, 15));
+        registrarYDevolver(gestor, primero, vehiculos.get(2), LocalDate.of(2026, 1, 20));
+        registrarYDevolver(gestor, primero, vehiculos.get(3), LocalDate.of(2026, 2, 10));
+
+        assertEquals(3, gestor.buscarAlquileres(primero, null, null, null).size());
+        assertEquals(2, gestor.buscarAlquileres(null, "turismo", null, null).size());
+        assertEquals(3, gestor.buscarAlquileres(
+                null, null, LocalDate.of(2026, 1, 15), LocalDate.of(2026, 2, 10)).size());
+        assertEquals(2, gestor.buscarAlquileres(primero, "Turismo", null, null).size());
+        assertEquals(2, gestor.buscarAlquileres(
+                primero, null, LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 20)).size());
+        assertEquals(1, gestor.buscarAlquileres(
+                null, "Turismo", LocalDate.of(2026, 1, 1), LocalDate.of(2026, 2, 1)).size());
+        assertTrue(gestor.buscarAlquileres(
+                null, "Avion", LocalDate.of(2026, 1, 1), LocalDate.of(2026, 2, 1)).isEmpty());
+    }
+
+    @Test
+    public void ordenaSinCambiarLaListaYGeneraInformePorTipo() {
+        GestorAlquileres gestor = new GestorAlquileres();
+        Cliente cliente = gestor.obtenerClientes().get(0);
+        List<Vehiculo> vehiculos = gestor.obtenerTodosLosVehiculos();
+
+        Alquiler posterior = registrarYDevolver(
+                gestor, cliente, vehiculos.get(0), LocalDate.of(2026, 2, 10));
+        Alquiler anterior = registrarYDevolver(
+                gestor, cliente, vehiculos.get(1), LocalDate.of(2026, 1, 10));
+        registrarYDevolver(gestor, cliente, vehiculos.get(2), LocalDate.of(2026, 1, 20));
+
+        List<Alquiler> ordenados = gestor.obtenerAlquileresOrdenadosPorFecha();
+        assertSame(anterior, ordenados.get(0));
+        assertSame(posterior, ordenados.get(2));
+        assertSame(posterior, gestor.obtenerAlquileres().get(0));
+
+        GestorAlquileres.InformeAlquileres informe = gestor.generarInformeAlquileres();
+        assertEquals(3, informe.getTotal());
+        assertEquals(Long.valueOf(1), informe.getRecuentoPorTipo().get("Turismo"));
+        assertEquals(Long.valueOf(1), informe.getRecuentoPorTipo().get("Motocicleta"));
+        assertEquals(Long.valueOf(1), informe.getRecuentoPorTipo().get("VehiculoIndustrial"));
+    }
+
+    @Test
+    public void informeVacioYConsultasInvalidasSeComportanCorrectamente() {
+        GestorAlquileres gestor = new GestorAlquileres();
+        assertEquals(0, gestor.generarInformeAlquileres().getTotal());
+        assertTrue(gestor.generarInformeAlquileres().getRecuentoPorTipo().isEmpty());
+
+        try {
+            gestor.buscarAlquileres(null, null,
+                    LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1));
+            org.junit.Assert.fail("El intervalo invertido debe rechazarse");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("anterior"));
+        }
+    }
+
+    @Test
+    public void guardaYRecuperaAlquileresP3ReutilizandoCatalogosYReemplazandoLista()
+            throws Exception {
+        GestorAlquileres original = new GestorAlquileres();
+        Cliente cliente = original.obtenerClientes().get(0);
+        Vehiculo turismo = original.obtenerVehiculos("Turismo").get(0);
+        Vehiculo moto = original.obtenerVehiculos("Motocicleta").get(0);
+        registrarYDevolver(original, cliente, turismo, LocalDate.of(2026, 1, 10));
+        registrarYDevolver(original, cliente, moto, LocalDate.of(2026, 1, 15));
+        File fichero = temporaryFolder.newFile("alquileres-p3.json");
+        original.guardarAlquileres(fichero.getAbsolutePath());
+
+        JSONArray json = new JSONArray(new String(
+                Files.readAllBytes(fichero.toPath()), StandardCharsets.UTF_8));
+        assertEquals(2, json.length());
+        assertEquals(4, json.getJSONObject(0).length());
+        assertEquals("001", json.getJSONObject(0).getString("dni"));
+
+        GestorAlquileres destino = new GestorAlquileres();
+        Cliente clienteDestino = destino.obtenerClientes().get(0);
+        Vehiculo previo = destino.obtenerVehiculos("VehiculoIndustrial").get(0);
+        destino.agregarAlquiler(new Alquiler(previo, clienteDestino,
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 1)));
+        destino.cargarAlquileres(fichero.getAbsolutePath());
+
+        List<Alquiler> recuperados = destino.obtenerAlquileres();
+        assertEquals(2, recuperados.size());
+        assertEquals(LocalDate.of(2026, 1, 10), recuperados.get(0).getFechaInicio());
+        assertSame(clienteDestino, recuperados.get(0).getCliente());
+        assertSame(destino.obtenerVehiculos("Turismo").get(0),
+                recuperados.get(0).getVehiculo());
+        assertEquals("MNA2021", recuperados.get(1).getVehiculo().getMatricula());
+        assertFalse(recuperados.get(0).getVehiculo().isDisponible());
+        assertFalse(recuperados.get(1).getVehiculo().isDisponible());
+        assertTrue(previo.isDisponible());
+    }
+
+    @Test
+    public void alquileresP3RepetidosMantienenElVehiculoOcupadoHastaLaUltimaDevolucion()
+            throws Exception {
+        GestorAlquileres gestor = new GestorAlquileres();
+        File fichero = temporaryFolder.newFile("repetidos.json");
+        String registro = "{\"dni\":\"001\",\"matricula\":\"TNA2020\","
+                + "\"fechaInicio\":\"2026-01-03\",\"fechaFin\":\"2026-01-03\"}";
+        Files.write(fichero.toPath(), ("[" + registro + "," + registro + "]")
+                .getBytes(StandardCharsets.UTF_8));
+
+        gestor.cargarAlquileres(fichero.getAbsolutePath());
+
+        List<Alquiler> recuperados = gestor.obtenerAlquileres();
+        Vehiculo vehiculo = gestor.obtenerVehiculos("Turismo").get(0);
+        assertEquals(2, recuperados.size());
+        assertFalse(vehiculo.isDisponible());
+        gestor.devolverAlquiler(recuperados.get(0));
+        assertFalse(vehiculo.isDisponible());
+        gestor.devolverAlquiler(recuperados.get(1));
+        assertTrue(vehiculo.isDisponible());
+    }
+
+    @Test
+    public void cargarAlquileresVacioYAnteFalloConservaElEstadoAnterior() throws Exception {
+        GestorAlquileres gestor = new GestorAlquileres();
+        Cliente cliente = gestor.obtenerClientes().get(0);
+        Vehiculo vehiculo = gestor.obtenerVehiculos("Turismo").get(0);
+        File jsonVacio = temporaryFolder.newFile("vacio.json");
+        gestor.guardarAlquileres(jsonVacio.getAbsolutePath());
+        assertEquals("[]", new String(
+                Files.readAllBytes(jsonVacio.toPath()), StandardCharsets.UTF_8));
+
+        Alquiler existente = new Alquiler(vehiculo, cliente,
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 1));
+        gestor.agregarAlquiler(existente);
+
+        gestor.cargarAlquileres(jsonVacio.getAbsolutePath());
+        assertTrue(gestor.obtenerAlquileres().isEmpty());
+        assertTrue(vehiculo.isDisponible());
+
+        gestor.agregarAlquiler(new Alquiler(vehiculo, cliente,
+                LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 2)));
+        Alquiler alquilerAntesDelError = gestor.obtenerAlquileres().get(0);
+        File jsonInvalido = temporaryFolder.newFile("invalido.json");
+        String contenido = "["
+                + "{\"dni\":\"001\",\"matricula\":\"TNA2020\","
+                + "\"fechaInicio\":\"2026-01-03\",\"fechaFin\":\"2026-01-03\"},"
+                + "{\"dni\":\"NO-EXISTE\",\"matricula\":\"TNA2020\","
+                + "\"fechaInicio\":\"2026-01-04\",\"fechaFin\":\"2026-01-04\"}]";
+        Files.write(jsonInvalido.toPath(), contenido.getBytes(StandardCharsets.UTF_8));
+
+        try {
+            gestor.cargarAlquileres(jsonInvalido.getAbsolutePath());
+            org.junit.Assert.fail("El identificador desconocido debe rechazarse");
+        } catch (IllegalArgumentException expected) {
+            assertEquals(1, gestor.obtenerAlquileres().size());
+            assertSame(alquilerAntesDelError, gestor.obtenerAlquileres().get(0));
+            assertFalse(vehiculo.isDisponible());
+        }
+    }
+
+    @Test
+    public void comunicaErroresDeLecturaYEscritura() throws Exception {
+        GestorAlquileres gestor = new GestorAlquileres();
+        Cliente cliente = gestor.obtenerClientes().get(0);
+        Vehiculo vehiculo = gestor.obtenerVehiculos("Turismo").get(0);
+        Alquiler existente = new Alquiler(vehiculo, cliente,
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 1));
+        gestor.agregarAlquiler(existente);
+        File inexistente = new File(temporaryFolder.getRoot(), "no-existe.json");
+        try {
+            gestor.cargarAlquileres(inexistente.getAbsolutePath());
+            org.junit.Assert.fail("El fichero inexistente debe producir IOException");
+        } catch (IOException expected) {
+            assertEquals(1, gestor.obtenerAlquileres().size());
+            assertSame(existente, gestor.obtenerAlquileres().get(0));
+            assertFalse(vehiculo.isDisponible());
+        }
+
+        File directorio = temporaryFolder.newFolder("destino");
+        try {
+            gestor.guardarAlquileres(directorio.getAbsolutePath());
+            org.junit.Assert.fail("No se puede escribir sobre un directorio");
+        } catch (IOException expected) {
+            assertEquals(1, gestor.obtenerAlquileres().size());
+            assertSame(existente, gestor.obtenerAlquileres().get(0));
+        }
+    }
+
+    private Alquiler registrarYDevolver(GestorAlquileres gestor, Cliente cliente,
+            Vehiculo vehiculo, LocalDate fechaInicio) {
+        Alquiler alquiler = new Alquiler(vehiculo, cliente, fechaInicio, fechaInicio);
+        gestor.agregarAlquiler(alquiler);
+        gestor.devolverAlquiler(alquiler);
+        return alquiler;
     }
 }

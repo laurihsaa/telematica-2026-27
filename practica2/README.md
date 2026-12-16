@@ -1,40 +1,44 @@
-# Práctica 2: alquiler de vehículos
+# Práctica 3: colecciones, Streams y persistencia
 
-Proyecto Maven con los seis ejercicios del enunciado: pruebas unitarias, estrategias
-de precios, factorías de clientes/vehículos/alquileres y políticas, persistencia JSON
-del gestor y operaciones de alquiler y devolución.
+Ampliación del gestor de alquileres de la Práctica 2. Se mantienen los catálogos
+iniciales, las asociaciones entre alquileres, clientes y vehículos, las políticas
+de precios y las operaciones de consola anteriores.
+
+## Cambios de P3
+
+- Los alquileres, clientes y vehículos se gestionan con colecciones genéricas
+  (`List`). Los métodos que exponen colecciones devuelven copias para evitar que
+  el llamante altere las listas internas.
+- `buscarAlquileres` admite filtros opcionales por cliente, tipo de vehículo e
+  intervalo de fechas de inicio; los extremos del intervalo son inclusivos.
+- `obtenerAlquileresOrdenadosPorFecha` devuelve una lista nueva y ordenada.
+- `generarInformeAlquileres` calcula el total y los recuentos por tipo.
+- `guardarAlquileres` y `cargarAlquileres` aplican el contrato de P3: JSON UTF-8
+  con solo DNI, matrícula y fechas. La carga crea la lista completa antes de
+  sustituir la anterior; una lectura o conversión fallida deja intactos los
+  alquileres existentes.
+- `guardarDatos` y `cargarDatos` conservan la persistencia completa de P2. En la
+  consola siguen disponibles, además de las nuevas opciones de consultas y
+  persistencia de P3.
+
+El formato de P3 no almacena disponibilidad, estado de devolución ni política de
+precios. Por eso, al recuperar un registro P3 se considera activo y se bloquea el
+vehículo asociado hasta su devolución. La persistencia completa de P2 sigue
+disponible cuando se necesite conservar los estados originales. Las ampliaciones
+opcionales de SQLite y Swing no se han incluido.
 
 ## Compilar y probar
 
-Con Maven instalado:
+Desde esta carpeta, ejecutar:
 
 ```text
 mvn test
 ```
 
-La aplicación de consola se inicia ejecutando `pit2027.GestorAlquileres`.
-El fichero JSON de persistencia contiene las colecciones de clientes, vehículos y
-alquileres; al recuperarlo se vuelven a enlazar los alquileres con las instancias
-registradas del cliente y del vehículo.
+La aplicación de consola se inicia ejecutando `pit2027.GestorAlquileres` desde
+VS Code con el proyecto Maven cargado. Las pruebas incluyen las heredadas de P2,
+consultas y ordenación con Streams, informes vacíos y no vacíos, más de 1.000
+alquileres, y persistencia P3 con sustitución y recuperación segura.
 
-Las tarifas base aplican a las tres subclases los valores por categoría que aparecen
-en el ejemplo del enunciado para Turismo: 50 (Normal), 80 (Especial) y 100 (Superior).
-Las estrategias de precio pueden probarse por separado con `pit2027.FactoriaPoliticas`.
-
-## Ramas de la práctica
-
-Los ejercicios se desarrollaron en ramas y se fusionaron en `main`:
-
-- `ejercicio-2-estrategia`: políticas de precio y sus pruebas.
-- `ejercicio-3-factoria-json`: factorías de clientes, vehículos y alquileres.
-- `ejercicio-4-factoria-politicas`: factoría de políticas y pruebas de selección.
-- `ejercicio-5-6-gestor-json`: operaciones del gestor, persistencia y pruebas.
-
-Para comprobar la entrega, ejecuta `mvn test` desde esta carpeta.
-
-## Mejoras verificadas
-
-Las ramas `mejora-estrategias-entradas` y `mejora-integridad-gestor` añaden
-validación de precios, protección frente a referencias ajenas y rechazo de
-ficheros con alquileres activos duplicados. Las pruebas también verifican
-que una recuperación inválida no modifica los datos existentes.
+El resumen de trabajo, los resultados y los comandos explicados están en
+[`../resumen.md`](../resumen.md), en la raíz del repositorio.
