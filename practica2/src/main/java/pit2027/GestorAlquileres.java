@@ -1,5 +1,6 @@
 package pit2027;
 
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -7,19 +8,25 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class GestorAlquileres {
-    private final List<Alquiler> alquileres = new ArrayList<>();
+    private List<Alquiler> alquileres = new ArrayList<>();
     private final List<Cliente> clientes = new ArrayList<>();
     private final List<Vehiculo> vehiculos = new ArrayList<>();
+    private final ConversorAlquileresJson conversor = new ConversorAlquileresJson();
 
     public GestorAlquileres() {
         inicializarClientes();
@@ -47,28 +54,20 @@ public class GestorAlquileres {
         vehiculos.add(new VehiculoIndustrial("CEA2025", Categoria.ESPECIAL, 2025, 4400, 5));
     }
 
-    public Vehiculo[] obtenerVehiculos(String tipo) {
+    public List<Vehiculo> obtenerVehiculos(String tipo) {
         Objects.requireNonNull(tipo, "El tipo de vehículo no puede ser null");
-        List<Vehiculo> resultado = new ArrayList<>();
-        for (Vehiculo vehiculo : vehiculos) {
-            if (vehiculo.getTipo().equalsIgnoreCase(tipo)) {
-                resultado.add(vehiculo);
-            }
-        }
-        return resultado.toArray(new Vehiculo[0]);
+        return vehiculos.stream()
+                .filter(vehiculo -> vehiculo.getTipo().equalsIgnoreCase(tipo))
+                .collect(Collectors.toList());
     }
 
-    public Vehiculo[] obtenerVehiculos(String tipo, Categoria categoria) {
+    public List<Vehiculo> obtenerVehiculos(String tipo, Categoria categoria) {
         Objects.requireNonNull(tipo, "El tipo de vehículo no puede ser null");
         Objects.requireNonNull(categoria, "La categoría no puede ser null");
-        List<Vehiculo> resultado = new ArrayList<>();
-        for (Vehiculo vehiculo : vehiculos) {
-            if (vehiculo.getTipo().equalsIgnoreCase(tipo)
-                    && vehiculo.getCategoria() == categoria) {
-                resultado.add(vehiculo);
-            }
-        }
-        return resultado.toArray(new Vehiculo[0]);
+        return vehiculos.stream()
+                .filter(vehiculo -> vehiculo.getTipo().equalsIgnoreCase(tipo))
+                .filter(vehiculo -> vehiculo.getCategoria() == categoria)
+                .collect(Collectors.toList());
     }
 
     public void agregarAlquiler(Alquiler alquiler) {
@@ -86,19 +85,15 @@ public class GestorAlquileres {
         alquiler.getVehiculo().setDisponible(false);
     }
 
-    public Alquiler[] obtenerAlquileres() {
-        return alquileres.toArray(new Alquiler[0]);
+    public List<Alquiler> obtenerAlquileres() {
+        return new ArrayList<>(alquileres);
     }
 
-    public Alquiler[] obtenerAlquileres(Cliente cliente) {
+    public List<Alquiler> obtenerAlquileres(Cliente cliente) {
         Objects.requireNonNull(cliente, "El cliente no puede ser null");
-        List<Alquiler> resultado = new ArrayList<>();
-        for (Alquiler alquiler : alquileres) {
-            if (alquiler.getCliente().getDni().equals(cliente.getDni())) {
-                resultado.add(alquiler);
-            }
-        }
-        return resultado.toArray(new Alquiler[0]);
+        return alquileres.stream()
+                .filter(alquiler -> alquiler.getCliente().getDni().equals(cliente.getDni()))
+                .collect(Collectors.toList());
     }
 
     public boolean esClienteFrecuente(Cliente cliente, int umbral) {
@@ -106,7 +101,9 @@ public class GestorAlquileres {
         if (umbral < 0) {
             throw new IllegalArgumentException("El umbral no puede ser negativo");
         }
-        return obtenerAlquileres(cliente).length >= umbral;
+        return alquileres.stream()
+                .filter(alquiler -> alquiler.getCliente().getDni().equals(cliente.getDni()))
+                .count() >= umbral;
     }
 
     public void devolverAlquiler(Alquiler alquiler) {
@@ -115,20 +112,109 @@ public class GestorAlquileres {
             throw new IllegalArgumentException("El alquiler no está registrado en este gestor");
         }
         alquiler.marcarDevuelto();
-        for (Vehiculo vehiculo : vehiculos) {
-            if (vehiculo.getMatricula().equals(alquiler.getVehiculo().getMatricula())) {
-                vehiculo.setDisponible(true);
+        String matricula = alquiler.getVehiculo().getMatricula();
+        boolean otroAlquilerActivo = alquileres.stream()
+                .anyMatch(otro -> otro != alquiler
+                        && !otro.isDevuelto()
+                        && otro.getVehiculo().getMatricula().equals(matricula));
+        if (!otroAlquilerActivo) {
+            for (Vehiculo vehiculo : vehiculos) {
+                if (vehiculo.getMatricula().equals(matricula)) {
+                    vehiculo.setDisponible(true);
+                }
             }
+            alquiler.getVehiculo().setDisponible(true);
         }
-        alquiler.getVehiculo().setDisponible(true);
     }
 
-    public Cliente[] obtenerClientes() {
-        return clientes.toArray(new Cliente[0]);
+    public List<Cliente> obtenerClientes() {
+        return new ArrayList<>(clientes);
     }
 
-    public Vehiculo[] obtenerTodosLosVehiculos() {
-        return vehiculos.toArray(new Vehiculo[0]);
+    public List<Vehiculo> obtenerTodosLosVehiculos() {
+        return new ArrayList<>(vehiculos);
+    }
+
+    public List<Alquiler> buscarAlquileres(Cliente cliente, String tipoVehiculo,
+            LocalDate fechaDesde, LocalDate fechaHasta) {
+        if ((fechaDesde == null) != (fechaHasta == null)) {
+            throw new IllegalArgumentException("Debe indicar ambas fechas del intervalo.");
+        }
+        if (fechaDesde != null && fechaHasta.isBefore(fechaDesde)) {
+            throw new IllegalArgumentException(
+                    "La fecha final no puede ser anterior a la fecha inicial.");
+        }
+        if (tipoVehiculo != null && tipoVehiculo.trim().isEmpty()) {
+            throw new IllegalArgumentException("El tipo de vehículo no puede estar vacío.");
+        }
+
+        return alquileres.stream()
+                .filter(alquiler -> cliente == null
+                        || alquiler.getCliente().getDni().equals(cliente.getDni()))
+                .filter(alquiler -> tipoVehiculo == null
+                        || alquiler.getVehiculo().getTipo().equalsIgnoreCase(tipoVehiculo.trim()))
+                .filter(alquiler -> fechaDesde == null
+                        || (!alquiler.getFechaInicio().isBefore(fechaDesde)
+                        && !alquiler.getFechaInicio().isAfter(fechaHasta)))
+                .collect(Collectors.toList());
+    }
+
+    public List<Alquiler> obtenerAlquileresOrdenadosPorFecha() {
+        return alquileres.stream()
+                .sorted(Comparator.comparing(Alquiler::getFechaInicio))
+                .collect(Collectors.toList());
+    }
+
+    public InformeAlquileres generarInformeAlquileres() {
+        long total = alquileres.stream().count();
+        Map<String, Long> recuentoPorTipo = alquileres.stream()
+                .collect(Collectors.groupingBy(
+                        alquiler -> alquiler.getVehiculo().getTipo(),
+                        TreeMap::new,
+                        Collectors.counting()));
+        return new InformeAlquileres(total, recuentoPorTipo);
+    }
+
+    public static final class InformeAlquileres {
+        private final long total;
+        private final Map<String, Long> recuentoPorTipo;
+
+        private InformeAlquileres(long total, Map<String, Long> recuentoPorTipo) {
+            this.total = total;
+            this.recuentoPorTipo = Collections.unmodifiableMap(
+                    new LinkedHashMap<>(recuentoPorTipo));
+        }
+
+        public long getTotal() {
+            return total;
+        }
+
+        public Map<String, Long> getRecuentoPorTipo() {
+            return recuentoPorTipo;
+        }
+    }
+
+    public void guardarAlquileres(String nombreFichero) throws IOException {
+        Path ruta = Paths.get(Objects.requireNonNull(nombreFichero, "La ruta no puede ser null"));
+        String textoJson = conversor.serializar(obtenerAlquileres());
+        try (BufferedWriter escritor = Files.newBufferedWriter(ruta, StandardCharsets.UTF_8)) {
+            escritor.write(textoJson);
+        }
+    }
+
+    public void cargarAlquileres(String nombreFichero) throws IOException {
+        Path ruta = Paths.get(Objects.requireNonNull(nombreFichero, "La ruta no puede ser null"));
+        String textoJson = new String(Files.readAllBytes(ruta), StandardCharsets.UTF_8);
+        List<Alquiler> alquileresRecuperados = conversor.deserializar(
+                textoJson, clientes, vehiculos);
+        Set<String> matriculasOcupadas = alquileresRecuperados.stream()
+                .filter(alquiler -> !alquiler.isDevuelto())
+                .map(alquiler -> alquiler.getVehiculo().getMatricula())
+                .collect(Collectors.toSet());
+        for (Vehiculo vehiculo : vehiculos) {
+            vehiculo.setDisponible(!matriculasOcupadas.contains(vehiculo.getMatricula()));
+        }
+        alquileres = alquileresRecuperados;
     }
 
     public void guardarDatos(String nombreFichero) throws IOException {
@@ -281,7 +367,7 @@ public class GestorAlquileres {
             }
 
             List<Vehiculo> disponibles = new ArrayList<>();
-            Vehiculo[] candidatos = categoria == null
+            List<Vehiculo> candidatos = categoria == null
                     ? obtenerVehiculos(tipo)
                     : obtenerVehiculos(tipo, categoria);
             for (Vehiculo vehiculo : candidatos) {
@@ -311,7 +397,9 @@ public class GestorAlquileres {
         while (!salir) {
             System.out.println("\nGestión de alquileres");
             System.out.println("1) Alquilar  2) Devolver  3) Historial");
-            System.out.println("4) Guardar  5) Recuperar  0) Salir");
+            System.out.println("4) Guardar datos P2  5) Recuperar datos P2");
+            System.out.println("6) Consultas P3  7) Guardar alquileres P3");
+            System.out.println("8) Recuperar alquileres P3  0) Salir");
             int opcion = KeyBoard.readInt();
             switch (opcion) {
                 case 1:
@@ -334,12 +422,160 @@ public class GestorAlquileres {
                 case 5:
                     cargarDesdeConsola();
                     break;
+                case 6:
+                    menuConsultas();
+                    break;
+                case 7:
+                    guardarAlquileresDesdeConsola();
+                    break;
+                case 8:
+                    cargarAlquileresDesdeConsola();
+                    break;
                 case 0:
                     salir = true;
                     break;
                 default:
                     System.out.println("Opción inválida.");
             }
+        }
+    }
+
+    private void menuConsultas() {
+        boolean volver = false;
+        while (!volver) {
+            System.out.println("\nConsultas de alquileres");
+            System.out.println("1) Por cliente  2) Por tipo  3) Por intervalo de fechas");
+            System.out.println("4) Cliente y tipo  5) Cliente y fechas  6) Tipo y fechas");
+            System.out.println("7) Ordenar por fecha  8) Informe  0) Volver");
+            int opcion = KeyBoard.readInt();
+            try {
+                switch (opcion) {
+                    case 1: {
+                        Cliente cliente = identificarCliente();
+                        if (cliente != null) {
+                            mostrarAlquileres(buscarAlquileres(cliente, null, null, null));
+                        }
+                        break;
+                    }
+                    case 2:
+                        mostrarAlquileres(buscarAlquileres(null, leerTipoVehiculo(), null, null));
+                        break;
+                    case 3: {
+                        IntervaloFechas intervalo = leerIntervaloFechas();
+                        mostrarAlquileres(buscarAlquileres(
+                                null, null, intervalo.desde, intervalo.hasta));
+                        break;
+                    }
+                    case 4: {
+                        Cliente cliente = identificarCliente();
+                        if (cliente != null) {
+                            mostrarAlquileres(buscarAlquileres(
+                                    cliente, leerTipoVehiculo(), null, null));
+                        }
+                        break;
+                    }
+                    case 5: {
+                        Cliente cliente = identificarCliente();
+                        if (cliente != null) {
+                            IntervaloFechas intervalo = leerIntervaloFechas();
+                            mostrarAlquileres(buscarAlquileres(
+                                    cliente, null, intervalo.desde, intervalo.hasta));
+                        }
+                        break;
+                    }
+                    case 6: {
+                        String tipo = leerTipoVehiculo();
+                        IntervaloFechas intervalo = leerIntervaloFechas();
+                        mostrarAlquileres(buscarAlquileres(
+                                null, tipo, intervalo.desde, intervalo.hasta));
+                        break;
+                    }
+                    case 7:
+                        mostrarAlquileres(obtenerAlquileresOrdenadosPorFecha());
+                        break;
+                    case 8:
+                        mostrarInforme(generarInformeAlquileres());
+                        break;
+                    case 0:
+                        volver = true;
+                        break;
+                    default:
+                        System.out.println("Opción inválida.");
+                }
+            } catch (IllegalArgumentException exception) {
+                System.err.println("No se pudo realizar la consulta: " + exception.getMessage());
+            }
+        }
+    }
+
+    private String leerTipoVehiculo() {
+        System.out.println("Tipo (Turismo, Motocicleta o VehiculoIndustrial):");
+        return KeyBoard.readString().trim();
+    }
+
+    private IntervaloFechas leerIntervaloFechas() {
+        LocalDate desde = leerFecha("Fecha inicial (yyyy-MM-dd):");
+        LocalDate hasta = leerFecha("Fecha final (yyyy-MM-dd):");
+        return new IntervaloFechas(desde, hasta);
+    }
+
+    private LocalDate leerFecha(String mensaje) {
+        while (true) {
+            System.out.println(mensaje);
+            String texto = KeyBoard.readString().trim();
+            try {
+                return LocalDate.parse(texto);
+            } catch (java.time.format.DateTimeParseException exception) {
+                System.out.println("Fecha inválida; use el formato yyyy-MM-dd.");
+            }
+        }
+    }
+
+    private void mostrarAlquileres(List<Alquiler> resultado) {
+        if (resultado.isEmpty()) {
+            System.out.println("No hay alquileres que coincidan.");
+            return;
+        }
+        for (Alquiler alquiler : resultado) {
+            System.out.println(alquiler);
+        }
+    }
+
+    private void mostrarInforme(InformeAlquileres informe) {
+        System.out.println("Total de alquileres: " + informe.getTotal());
+        for (Map.Entry<String, Long> entrada : informe.getRecuentoPorTipo().entrySet()) {
+            System.out.println(entrada.getKey() + ": " + entrada.getValue());
+        }
+    }
+
+    private static final class IntervaloFechas {
+        private final LocalDate desde;
+        private final LocalDate hasta;
+
+        private IntervaloFechas(LocalDate desde, LocalDate hasta) {
+            this.desde = desde;
+            this.hasta = hasta;
+        }
+    }
+
+    private void guardarAlquileresDesdeConsola() {
+        System.out.println("Fichero de destino:");
+        try {
+            guardarAlquileres(KeyBoard.readString());
+            System.out.println("Alquileres guardados.");
+        } catch (IOException | IllegalArgumentException exception) {
+            System.err.println("No se pudieron guardar los alquileres: " + exception.getMessage());
+        }
+    }
+
+    private void cargarAlquileresDesdeConsola() {
+        System.out.println("Fichero que desea recuperar:");
+        try {
+            cargarAlquileres(KeyBoard.readString());
+            System.out.println("Alquileres recuperados.");
+        } catch (IOException | IllegalArgumentException exception) {
+            System.err.println("No se pudieron recuperar los alquileres: "
+                    + exception.getMessage());
         }
     }
 
