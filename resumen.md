@@ -24,55 +24,27 @@ este reparto refleja el énfasis de cada uno, no tareas exclusivas. Los cambios
 se publican desde la cuenta Git `laurihsaa`. Ambos deben poder explicar el
 conjunto de la solución en la defensa individual.
 
-## Comandos, motivos y alternativas
+## Comandos y verificación
 
-Los comandos de Git se ejecutan desde la raíz del repositorio
-`telematica-2026-27` y los de Maven desde `practica2`.
+Desde la raíz del repositorio se puede revisar el estado y el historial:
 
-```powershell
-# 1. Comprobar la rama y detectar cambios ajenos antes de editar.
-git status --short --branch
-# Se prefiere a `git diff --name-only`: también muestra archivos sin seguimiento.
-# `git status` es equivalente, pero produce una salida más extensa.
-# `git status --porcelain=v1` también sirve, aunque está pensado para scripts.
-
-# 2. Revisar la identidad del remoto y el historial de P2.
-git remote -v
+```text
+git status
 git log -5 --oneline
-# Se usan para confirmar el repositorio y entender sus commits recientes.
-# `git remote get-url origin` es equivalente si solo interesa la URL de origin.
-
-# 3. Ejecutar compilación y pruebas desde la carpeta Maven.
-mvn clean test
-# `clean` evita que clases anteriores oculten problemas de compilación;
-# `test` compila y ejecuta la batería JUnit.
-# `mvn test` también es válido y es más rápido si no se necesita limpiar.
-# No se usa `javac` directamente: no resuelve las dependencias de Maven/JUnit.
-# No se usa `mvn package`: generar un JAR no es necesario para verificar P3.
-
-# 4. Revisar formato y alcance antes de registrar el trabajo.
 git diff --check
-git diff --stat
-git status --short
-# `git diff` permite revisar el contenido completo; `--stat` da un resumen breve.
-# No se usa `git add -A`, para no incluir archivos ajenos o generados.
-
-# 5. Registrar solamente los archivos de esta práctica en una rama propia.
-git switch -c practica3-colecciones-streams
-git add practica2 resumen.md
-git commit -m "Completar práctica 3 de alquileres"
-# `git add -p` sería útil para seleccionar fragmentos, pero aquí las dos rutas
-# explícitas contienen todos y solo los archivos de esta práctica.
-# `git commit --amend` no se usa: no hace falta reescribir commits previos.
-
-# 6. Integrar la rama en main y publicar la entrega en el remoto de la pareja.
-git switch main
-git merge --no-ff practica3-colecciones-streams
-git push origin main
-# La integración no destructiva conserva en el historial el trabajo de la rama.
-# `git merge --squash` también integra los cambios, pero pierde los commits
-# individuales de la rama; `git push --force` no se usa porque reescribe historia.
 ```
+
+Para compilar y ejecutar todas las pruebas, entrar en `practica2` y ejecutar:
+
+```text
+mvn clean test
+mvn clean verify
+```
+
+`clean test` recompila desde cero y ejecuta las pruebas JUnit. `clean verify`
+repite la comprobación y completa las fases restantes de Maven, incluido el
+empaquetado. Si solo se quiere repetir las pruebas sin limpiar antes, se puede
+usar `mvn test`.
 
 ## Comprobaciones realizadas
 
