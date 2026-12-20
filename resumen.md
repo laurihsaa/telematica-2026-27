@@ -76,6 +76,16 @@ git push origin main
 
 ## Comprobaciones realizadas
 
+- Verificación reproducible realizada el 20-12-2026 con JDK 21.0.12.1 y
+  Maven 3.9.11:
+
+  ```text
+  mvn clean test
+  mvn clean verify
+  ```
+
+  Ambas ejecuciones obtuvieron `BUILD SUCCESS`. En cada ejecución se ejecutaron
+  28 pruebas JUnit: 0 fallos, 0 errores y 0 omitidas.
 - `mvn clean test`: 28 pruebas ejecutadas, 0 fallos y 0 errores. Se mantienen los
   avisos del compilador al usar el nivel Java 8 con un JDK moderno; el nivel 8 se
   conserva por compatibilidad con el enunciado.
