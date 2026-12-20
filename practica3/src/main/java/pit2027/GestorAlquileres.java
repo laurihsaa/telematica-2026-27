@@ -140,6 +140,7 @@ public class GestorAlquileres {
         String matricula = alquiler.getVehiculo().getMatricula();
         // anyMatch se detiene al encontrar otra reserva activa de esa matrícula; contar todas
         // las coincidencias sería innecesario cuando solo importa saber si existe alguna.
+        // isDevuelto() solo consulta el booleano; negarlo selecciona alquileres activos sin mutarlos.
         boolean otroAlquilerActivo = alquileres.stream()
                 .anyMatch(otro -> otro != alquiler
                         && !otro.isDevuelto()

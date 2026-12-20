@@ -11,6 +11,9 @@ import org.json.JSONObject;
 /**
  * Comprueba las conversiones de ida y vuelta de las factorías.
  * Cada caso separado ayuda a localizar qué tipo de objeto deja de reconstruirse correctamente.
+ * assertTrue/assertFalse expresan una condición booleana directamente, en vez de comparar
+ * con true o false mediante assertEquals. assertEquals sí se usa al comparar dos valores,
+ * como la disponibilidad original y la recuperada.
  */
 public class FactoriaTest {
     /** Verifica que el DNI y el nombre sobreviven a la serialización y reconstrucción del cliente. */
@@ -75,7 +78,11 @@ public class FactoriaTest {
         assertFalse(recuperado.isDevuelto());
     }
 
-    /** Comprueba que el estado de devolución también se conserva al reconstruir el alquiler. */
+    /**
+     * Comprueba que el estado de devolución también se conserva al reconstruir el alquiler.
+     * assertTrue recibe aquí el resultado booleano de isDevuelto(); assertEquals(true, resultado)
+     * sería más verboso y no aportaría una comparación de valores adicional.
+     */
     @Test
     public void losAlquileresDevueltosMantienenSuEstadoAlDeserializarse() {
         Alquiler alquiler = new Alquiler(

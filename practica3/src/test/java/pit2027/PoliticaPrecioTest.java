@@ -7,6 +7,9 @@ import org.junit.Test;
 /**
  * Comprueba los importes de las estrategias y sus límites.
  * Los casos se separan para que un fallo identifique con claridad la regla afectada.
+ * assertEquals compara el importe esperado con el real; el tercer argumento es la tolerancia
+ * que JUnit exige para double. Se usa 0.0 porque estos casos esperan importes exactos; si el
+ * cálculo incluyera redondeos fraccionarios, se elegiría una tolerancia explícita.
  */
 public class PoliticaPrecioTest {
     /** Comprueba que la tarifa normal es el precio diario multiplicado por los días contratados. */

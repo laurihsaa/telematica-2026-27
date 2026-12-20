@@ -65,6 +65,11 @@ public class Alquiler {
         return politicaPrecio;
     }
 
+    /**
+     * Consulta si el alquiler ya fue devuelto, sin cambiar su estado.
+     * El prefijo is es la convención Java para getters booleanos; getDevuelto sería válido,
+     * pero menos idiomático. La modificación queda separada en marcarDevuelto().
+     */
     public boolean isDevuelto() {
         return devuelto;
     }
@@ -91,6 +96,10 @@ public class Alquiler {
         return estrategiaPrecio.calcularPrecio(vehiculo.getPrecioBase(), dias);
     }
 
+    /**
+     * Cambia el estado a devuelto una sola vez; se mantiene como operación distinta del getter
+     * para que consultar el estado nunca tenga efectos secundarios.
+     */
     void marcarDevuelto() {
         if (devuelto) {
             // IllegalStateException distingue una operación repetida de un dato de entrada inválido.

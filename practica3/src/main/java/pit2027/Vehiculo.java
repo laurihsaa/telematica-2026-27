@@ -51,6 +51,10 @@ public abstract class Vehiculo {
         return annio;
     }
 
+    /**
+     * Consulta si el vehículo se puede alquilar sin modificar su estado.
+     * Para booleanos, is es el prefijo convencional; getDisponible sería menos idiomático.
+     */
     public boolean isDisponible() {
         return disponible;
     }

@@ -21,6 +21,9 @@ import org.junit.rules.TemporaryFolder;
 /**
  * Verifica el ciclo de vida de los alquileres, las consultas y la persistencia.
  * Los ficheros temporales mantienen las pruebas aisladas de datos del usuario o del proyecto.
+ * assertTrue/assertFalse comprueban predicados booleanos de forma directa; assertEquals compara
+ * cantidades y valores. assertSame/assertNotSame comprueban identidad de referencia, no igualdad
+ * de contenido, necesaria aquí para verificar que alquileres reutilizan el catálogo del gestor.
  */
 public class GestorAlquileresTest {
     // JUnit crea y limpia esta carpeta para cada prueba; usar rutas fijas dejaría residuos
