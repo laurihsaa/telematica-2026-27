@@ -8,8 +8,12 @@ import java.time.LocalDate;
 import org.junit.Test;
 import org.json.JSONObject;
 
-/** Comprueba que las factorías reconstruyen el tipo correcto desde JSON. */
+/**
+ * Comprueba las conversiones de ida y vuelta de las factorías.
+ * Cada caso separado ayuda a localizar qué tipo de objeto deja de reconstruirse correctamente.
+ */
 public class FactoriaTest {
+    /** Verifica que el DNI y el nombre sobreviven a la serialización y reconstrucción del cliente. */
     @Test
     public void clienteSeSerializaYSeRecupera() {
         Cliente cliente = FactoriaClientes.getCliente(
@@ -19,6 +23,10 @@ public class FactoriaTest {
         assertEquals("12345678A", cliente.getDni());
     }
 
+    /**
+     * Recorre los subtipos con los mismos atributos para comprobar que la factoría conserva
+     * tanto el tipo concreto como la disponibilidad, incluida la de un vehículo ocupado.
+     */
     @Test
     public void factoriaRecuperaTodosLosTiposDeVehiculo() {
         Vehiculo[] originales = {
@@ -38,6 +46,10 @@ public class FactoriaTest {
         }
     }
 
+    /**
+     * Usa expected para expresar directamente que el tipo desconocido es rechazado;
+     * un try/catch manual sería útil si también hubiera que comprobar el mensaje o el estado.
+     */
     @Test(expected = IllegalArgumentException.class)
     public void factoriaRechazaUnTipoDeVehiculoDesconocido() {
         FactoriaVehiculos.getVehiculo(new JSONObject()
@@ -45,6 +57,7 @@ public class FactoriaTest {
                 .toString());
     }
 
+    /** Comprueba que fechas, política, precio y referencias se restauran en un alquiler. */
     @Test
     public void alquilerSeSerializaYSeRecuperaConSusReferenciasYPolitica() {
         Cliente cliente = new Cliente("Ana", "A1");
@@ -62,6 +75,7 @@ public class FactoriaTest {
         assertFalse(recuperado.isDevuelto());
     }
 
+    /** Comprueba que el estado de devolución también se conserva al reconstruir el alquiler. */
     @Test
     public void losAlquileresDevueltosMantienenSuEstadoAlDeserializarse() {
         Alquiler alquiler = new Alquiler(

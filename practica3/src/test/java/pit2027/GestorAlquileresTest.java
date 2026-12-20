@@ -18,11 +18,17 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-/** Verifica colecciones, consultas y persistencia sin depender de datos externos. */
+/**
+ * Verifica el ciclo de vida de los alquileres, las consultas y la persistencia.
+ * Los ficheros temporales mantienen las pruebas aisladas de datos del usuario o del proyecto.
+ */
 public class GestorAlquileresTest {
+    // JUnit crea y limpia esta carpeta para cada prueba; usar rutas fijas dejaría residuos
+    // y podría hacer que el resultado dependiera de una ejecución anterior.
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
+    /** Comprueba el filtrado por tipo y categoría, incluido el resultado vacío para un tipo ausente. */
     @Test
     public void filtraVehiculosPorTipoYCategoria() {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -32,6 +38,7 @@ public class GestorAlquileresTest {
         assertEquals(0, gestor.obtenerVehiculos("Avion").size());
     }
 
+    /** Comprueba que registrar y devolver un alquiler actualiza su estado y disponibilidad. */
     @Test
     public void registraFiltraYDevuelveAlquileres() {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -50,6 +57,7 @@ public class GestorAlquileresTest {
         assertTrue(vehiculo.isDisponible());
     }
 
+    /** Comprueba que el cliente alcanza la condición de frecuente justo al llegar al umbral. */
     @Test
     public void consideraFrecuenteAlClienteAlAlcanzarElUmbral() {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -64,6 +72,10 @@ public class GestorAlquileresTest {
         assertTrue(gestor.esClienteFrecuente(cliente, 3));
     }
 
+    /**
+     * Registra 1200 alquileres para detectar límites artificiales; el módulo cíclico reutiliza
+     * vehículos después de devolverlos, en lugar de depender de disponer de 1200 vehículos.
+     */
     @Test
     public void registraMasDeMilAlquileresSinLimiteArtificial() {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -82,6 +94,7 @@ public class GestorAlquileresTest {
         assertEquals(1200, gestor.obtenerAlquileres().size());
     }
 
+    /** Usa expected para verificar que un vehículo ocupado no admite otro alquiler activo. */
     @Test(expected = IllegalStateException.class)
     public void noPermiteAlquilarDosVecesUnVehiculoNoDisponible() {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -93,6 +106,7 @@ public class GestorAlquileresTest {
                 LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 2)));
     }
 
+    /** Comprueba que el gestor rechaza clientes que no pertenecen a su catálogo. */
     @Test(expected = IllegalArgumentException.class)
     public void noPermiteRegistrarUnAlquilerDeUnClienteAjenoAlGestor() {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -103,6 +117,11 @@ public class GestorAlquileresTest {
                 LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 1)));
     }
 
+    /**
+     * Comprueba que guardar y cargar restaura catálogos, relaciones y disponibilidad.
+     * throws Exception deja que JUnit marque cualquier error de E/S como fallo, sin ocultarlo
+     * dentro de un catch que solo reenvíe la excepción.
+     */
     @Test
     public void guardaYRecuperaClientesVehiculosAlquileresYDisponibilidad() throws Exception {
         GestorAlquileres original = new GestorAlquileres();
@@ -130,6 +149,11 @@ public class GestorAlquileresTest {
         assertNotSame(original.obtenerClientes().get(0), recuperado.obtenerClientes().get(0));
     }
 
+    /**
+     * Verifica que un fichero inválido se rechaza sin reemplazar el estado ya existente.
+     * El catch manual permite comprobar el estado después del error; expected no permitiría
+     * continuar con esas aserciones posteriores a la excepción.
+     */
     @Test
     public void rechazaDosAlquileresActivosDelMismoVehiculoSinCambiarElGestor() throws Exception {
         GestorAlquileres original = new GestorAlquileres();
@@ -159,6 +183,7 @@ public class GestorAlquileresTest {
         }
     }
 
+    /** Prueba filtros individuales y combinados, con ambos extremos del intervalo incluidos. */
     @Test
     public void filtraPorCriteriosIndividualesYParejasConFechasInclusivas() {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -184,6 +209,10 @@ public class GestorAlquileresTest {
                 null, "Avion", LocalDate.of(2026, 1, 1), LocalDate.of(2026, 2, 1)).isEmpty());
     }
 
+    /**
+     * Comprueba que ordenar produce una vista ordenada sin cambiar el orden interno
+     * y que el informe cuenta los alquileres por tipo.
+     */
     @Test
     public void ordenaSinCambiarLaListaYGeneraInformePorTipo() {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -208,6 +237,7 @@ public class GestorAlquileresTest {
         assertEquals(Long.valueOf(1), informe.getRecuentoPorTipo().get("VehiculoIndustrial"));
     }
 
+    /** Comprueba el informe vacío y el rechazo explícito de un intervalo invertido. */
     @Test
     public void informeVacioYConsultasInvalidasSeComportanCorrectamente() {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -223,6 +253,10 @@ public class GestorAlquileresTest {
         }
     }
 
+    /**
+     * Comprueba el formato JSON de P3, la reutilización de objetos del catálogo destino
+     * y el reemplazo de su lista anterior de alquileres.
+     */
     @Test
     public void guardaYRecuperaAlquileresP3ReutilizandoCatalogosYReemplazandoLista()
             throws Exception {
@@ -260,6 +294,10 @@ public class GestorAlquileresTest {
         assertTrue(previo.isDisponible());
     }
 
+    /**
+     * Comprueba que dos registros activos de la misma matrícula mantienen el vehículo ocupado
+     * hasta que se devuelve el último, no solo el primero.
+     */
     @Test
     public void alquileresP3RepetidosMantienenElVehiculoOcupadoHastaLaUltimaDevolucion()
             throws Exception {
@@ -282,6 +320,10 @@ public class GestorAlquileresTest {
         assertTrue(vehiculo.isDisponible());
     }
 
+    /**
+     * Comprueba que un fichero vacío reemplaza los alquileres y que una carga inválida
+     * no deja un estado parcial.
+     */
     @Test
     public void cargarAlquileresVacioYAnteFalloConservaElEstadoAnterior() throws Exception {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -321,6 +363,10 @@ public class GestorAlquileresTest {
         }
     }
 
+    /**
+     * Comprueba errores de lectura y escritura; los catches permiten verificar además
+     * que el gestor conserva sus datos ante ambos fallos de E/S.
+     */
     @Test
     public void comunicaErroresDeLecturaYEscritura() throws Exception {
         GestorAlquileres gestor = new GestorAlquileres();
@@ -349,6 +395,10 @@ public class GestorAlquileresTest {
         }
     }
 
+    /**
+     * Reduce la duplicación del flujo habitual de las pruebas: crear, registrar y devolver.
+     * Se devuelve el objeto para que cada prueba pueda verificar también su identidad u orden.
+     */
     private Alquiler registrarYDevolver(GestorAlquileres gestor, Cliente cliente,
             Vehiculo vehiculo, LocalDate fechaInicio) {
         Alquiler alquiler = new Alquiler(vehiculo, cliente, fechaInicio, fechaInicio);

@@ -27,6 +27,8 @@ import org.json.JSONObject;
  * esas responsabilidades al conversor JSON ni a las clases del dominio.
  */
 public class GestorAlquileres {
+    // Los catálogos conservan su lista para mantener referencias estables; alquileres puede sustituirse
+    // tras validar una carga completa. final protege la referencia, no hace inmutable la colección.
     private List<Alquiler> alquileres = new ArrayList<>();
     private final List<Cliente> clientes = new ArrayList<>();
     private final List<Vehiculo> vehiculos = new ArrayList<>();
@@ -99,6 +101,8 @@ public class GestorAlquileres {
     }
 
     public List<Alquiler> obtenerAlquileres() {
+        // Se entrega una copia independiente para que el llamante no pueda alterar el registro interno.
+        // Collections.unmodifiableList sería alternativa si también quisiéramos prohibir cambios en la copia.
         return new ArrayList<>(alquileres);
     }
 
@@ -117,6 +121,8 @@ public class GestorAlquileres {
             // Umbral negativo es un argumento inválido; devolver false ocultaría el error de llamada.
             throw new IllegalArgumentException("El umbral no puede ser negativo");
         }
+        // count cuenta directamente los elementos filtrados sin crear otra lista intermedia;
+        // un bucle sería más claro si además hubiera que acumular otros datos.
         return alquileres.stream()
                 .filter(alquiler -> alquiler.getCliente().getDni().equals(cliente.getDni()))
                 .count() >= umbral;
@@ -132,6 +138,8 @@ public class GestorAlquileres {
         }
         alquiler.marcarDevuelto();
         String matricula = alquiler.getVehiculo().getMatricula();
+        // anyMatch se detiene al encontrar otra reserva activa de esa matrícula; contar todas
+        // las coincidencias sería innecesario cuando solo importa saber si existe alguna.
         boolean otroAlquilerActivo = alquileres.stream()
                 .anyMatch(otro -> otro != alquiler
                         && !otro.isDevuelto()
@@ -147,10 +155,12 @@ public class GestorAlquileres {
     }
 
     public List<Cliente> obtenerClientes() {
+        // Es una copia superficial: se protege la lista interna, aunque sus objetos siguen siendo los mismos.
         return new ArrayList<>(clientes);
     }
 
     public List<Vehiculo> obtenerTodosLosVehiculos() {
+        // Se aplica el mismo criterio que a los clientes: copia de la lista, sin duplicar cada vehículo.
         return new ArrayList<>(vehiculos);
     }
 
@@ -280,6 +290,8 @@ public class GestorAlquileres {
         JSONArray jsonClientes = datos.getJSONArray("clientes");
         for (int i = 0; i < jsonClientes.length(); i++) {
             Cliente cliente = FactoriaClientes.getCliente(jsonClientes.getJSONObject(i).toString());
+            // Map.put devuelve el valor anterior: sirve para detectar duplicados en una sola búsqueda.
+            // Un containsKey seguido de put también funcionaría, pero consultaría el mapa dos veces.
             if (clientesPorDni.put(cliente.getDni(), cliente) != null) {
                 // Un DNI duplicado haría ambigua la asociación de alquileres; se rechaza el fichero
                 // en vez de conservar silenciosamente el último registro.
@@ -293,6 +305,7 @@ public class GestorAlquileres {
         JSONArray jsonVehiculos = datos.getJSONArray("vehiculos");
         for (int i = 0; i < jsonVehiculos.length(); i++) {
             Vehiculo vehiculo = FactoriaVehiculos.getVehiculo(jsonVehiculos.getJSONObject(i).toString());
+            // Se aplica la misma comprobación de clave única que a los clientes.
             if (vehiculosPorMatricula.put(vehiculo.getMatricula(), vehiculo) != null) {
                 // La matrícula identifica un vehículo; si se repite no se puede reconstruir
                 // una referencia única para los alquileres.
@@ -319,6 +332,8 @@ public class GestorAlquileres {
             }
             Alquiler alquiler = FactoriaAlquileres.getAlquiler(jsonAlquiler, cliente, vehiculo);
             if (!alquiler.isDevuelto()) {
+                // Set.add informa si la matrícula ya estaba registrada; una lista con contains
+                // también serviría, pero sería menos eficiente al crecer el fichero.
                 if (!vehiculosOcupados.add(matricula)) {
                     // Solo puede existir un alquiler activo por vehículo; rechazar evita restaurar
                     // un estado imposible para la aplicación.
@@ -335,6 +350,8 @@ public class GestorAlquileres {
             nuevosAlquileres.add(alquiler);
         }
 
+        // Se conservan las listas finales del gestor y se reemplaza su contenido solo tras validar
+        // todo el fichero; crear objetos antes no modifica todavía el estado visible.
         clientes.clear();
         clientes.addAll(nuevosClientes);
         vehiculos.clear();
@@ -343,6 +360,8 @@ public class GestorAlquileres {
         alquileres.addAll(nuevosAlquileres);
     }
 
+    // Los bucles conservan el orden del catálogo y añaden cada conversión al array JSON;
+    // Streams también servirían, pero no simplifican esta operación con efectos de inserción.
     private JSONArray serializarClientes() {
         JSONArray resultado = new JSONArray();
         for (Cliente cliente : clientes) {
@@ -368,6 +387,8 @@ public class GestorAlquileres {
     }
 
     public Cliente identificarCliente() {
+        // El bucle mantiene el menú disponible ante una opción incorrecta; -1 actúa como salida
+        // normal y devuelve null, en vez de lanzar una excepción por una cancelación del usuario.
         while (true) {
             System.out.println("Clientes:");
             for (int i = 0; i < clientes.size(); i++) {
@@ -389,9 +410,13 @@ public class GestorAlquileres {
     public Vehiculo seleccionarVehiculo(Cliente cliente) {
         Objects.requireNonNull(cliente, "El cliente no puede ser null");
         String tipo;
+        // Se repite la pregunta hasta recibir una opción válida; un número de intentos fijo
+        // obligaría al usuario a reiniciar la operación tras varios errores.
         while (true) {
             System.out.println("Tipo: 1) Turismo  2) Motocicleta  3) Vehículo industrial");
             int opcion = KeyBoard.readInt();
+            // if/else asigna el texto asociado a cada número; switch sería otra opción equivalente.
+            // break sale del bucle de entrada al elegir un tipo válido, no del método completo.
             if (opcion == 1) {
                 tipo = "Turismo";
                 break;
@@ -417,10 +442,15 @@ public class GestorAlquileres {
                 categoria = Categoria.SUPERIOR;
             } else if (opcion != 4) {
                 System.out.println("Categoría inválida.");
+                // continue vuelve a pedir la categoría sin ejecutar la búsqueda con una opción inválida.
                 continue;
             }
 
+            // Se construye una lista aparte para no alterar el catálogo; el bucle selecciona
+            // explícitamente solo los candidatos disponibles.
             List<Vehiculo> disponibles = new ArrayList<>();
+            // El ternario elige la búsqueda con o sin categoría; un if/else sería más legible
+            // si cada alternativa necesitara varias instrucciones.
             List<Vehiculo> candidatos = categoria == null
                     ? obtenerVehiculos(tipo)
                     : obtenerVehiculos(tipo, categoria);
@@ -448,6 +478,8 @@ public class GestorAlquileres {
 
     public void menuPrincipal() {
         boolean salir = false;
+        // El indicador permite volver al menú tras cada acción; return terminaría el método
+        // en el primer uso y break solo saldría del switch, no del bucle.
         while (!salir) {
             System.out.println("\nGestión de alquileres");
             System.out.println("1) Alquilar  2) Devolver  3) Historial");
@@ -455,7 +487,11 @@ public class GestorAlquileres {
             System.out.println("6) Consultas P3  7) Guardar alquileres P3");
             System.out.println("8) Recuperar alquileres P3  0) Salir");
             int opcion = KeyBoard.readInt();
+            // switch expresa opciones discretas del menú; una cadena de if/else sería equivalente,
+            // pero menos cómoda de recorrer cuando se añaden casos.
             switch (opcion) {
+                // Cada break evita continuar en el siguiente caso del switch; sin ellos habría
+                // ejecución en cascada, comportamiento que aquí no se desea.
                 case 1:
                     gestionarNuevoAlquiler();
                     break;
@@ -503,6 +539,8 @@ public class GestorAlquileres {
             System.out.println("7) Ordenar por fecha  8) Informe  0) Volver");
             int opcion = KeyBoard.readInt();
             try {
+                // El switch despacha las consultas; el bloque try captura entradas inválidas
+                // en un único punto porque todas se notifican y permiten volver al menú.
                 switch (opcion) {
                     case 1: {
                         Cliente cliente = identificarCliente();
@@ -575,6 +613,8 @@ public class GestorAlquileres {
     }
 
     private LocalDate leerFecha(String mensaje) {
+        // La fecha se vuelve a pedir cuando parse falla; propagar la excepción obligaría a cerrar
+        // el flujo de consola aunque el usuario pudiera corregir el formato.
         while (true) {
             System.out.println(mensaje);
             String texto = KeyBoard.readString().trim();
@@ -617,6 +657,8 @@ public class GestorAlquileres {
 
     private void guardarAlquileresDesdeConsola() {
         System.out.println("Fichero de destino:");
+        // Multi-catch comparte una misma respuesta para dos errores recuperables; catches separados
+        // serían preferibles si cada tipo necesitara un mensaje o una recuperación distintos.
         try {
             guardarAlquileres(KeyBoard.readString());
             System.out.println("Alquileres guardados.");
@@ -629,6 +671,7 @@ public class GestorAlquileres {
 
     private void cargarAlquileresDesdeConsola() {
         System.out.println("Fichero que desea recuperar:");
+        // Ambos errores se presentan igual al usuario; si el tratamiento difiriera, se separarían.
         try {
             cargarAlquileres(KeyBoard.readString());
             System.out.println("Alquileres recuperados.");
@@ -658,6 +701,7 @@ public class GestorAlquileres {
         PoliticasDePrecios politica = esClienteFrecuente(cliente, 3)
                 ? PoliticasDePrecios.ClienteFrecuente
                 : PoliticasDePrecios.Normal;
+        // El operador ternario resuelve estas dos tarifas; con más criterios convendría un if/switch.
         LocalDate inicio = LocalDate.now();
         Alquiler alquiler = new Alquiler(vehiculo, cliente, inicio, inicio.plusDays(dias - 1), politica);
         agregarAlquiler(alquiler);

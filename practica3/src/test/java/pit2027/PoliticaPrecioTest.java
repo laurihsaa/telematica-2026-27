@@ -4,30 +4,44 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/** Comprueba los importes de cada estrategia y el rechazo de entradas no válidas. */
+/**
+ * Comprueba los importes de las estrategias y sus límites.
+ * Los casos se separan para que un fallo identifique con claridad la regla afectada.
+ */
 public class PoliticaPrecioTest {
+    /** Comprueba que la tarifa normal es el precio diario multiplicado por los días contratados. */
     @Test
     public void precioNormalMultiplicaBasePorDias() {
         assertEquals(200.0, new PrecioNormal().calcularPrecio(50, 4), 0.0);
     }
 
+    /** Comprueba que la temporada alta duplica la tarifa normal para la misma duración. */
     @Test
     public void temporadaAltaDuplicaPrecioDiario() {
         assertEquals(400.0, new PrecioTemporadaAlta().calcularPrecio(50, 4), 0.0);
     }
 
+    /**
+     * Comprueba ambos lados del umbral de ocho días para distinguir la oferta diaria
+     * del descuento adicional que empieza a partir de ese límite.
+     */
     @Test
     public void ofertaAplicaDescuentoDiarioYDescuentoAdicionalDesdeOchoDias() {
         assertEquals(245.0, new PrecioOferton().calcularPrecio(50, 7), 0.0);
         assertEquals(252.0, new PrecioOferton().calcularPrecio(50, 8), 0.0);
     }
 
+    /** Verifica los dos tramos de descuento para clientes frecuentes y su límite entre tramos. */
     @Test
     public void clienteFrecuenteAplicaDosTramosDeDescuento() {
         assertEquals(120.0, new PrecioClienteFrecuente().calcularPrecio(50, 3), 0.0);
         assertEquals(150.0, new PrecioClienteFrecuente().calcularPrecio(50, 4), 0.0);
     }
 
+    /**
+     * Comprueba que la factoría elige cada estrategia y normaliza mayúsculas y espacios
+     * cuando recibe una política como texto.
+     */
     @Test
     public void factoriaCreaLaEstrategiaSolicitada() {
         assertEquals(200.0, FactoriaPoliticas.getPolitica(PoliticasDePrecios.Normal)
@@ -42,11 +56,16 @@ public class PoliticaPrecioTest {
                 .calcularPrecio(50, 8), 0.0);
     }
 
+    /** Usa expected para comprobar el rechazo de un nombre desconocido sin capturarlo manualmente. */
     @Test(expected = IllegalArgumentException.class)
     public void factoriaRechazaUnaPoliticaDesconocida() {
         FactoriaPoliticas.getPolitica("Desconocida");
     }
 
+    /**
+     * Recorre todas las políticas para evitar que alguna omita la validación común;
+     * el try/catch permite comprobar también el mensaje y señalar qué política falló.
+     */
     @Test
     public void todasLasPoliticasRechazanDuracionesNoPositivas() {
         for (PoliticasDePrecios politica : PoliticasDePrecios.values()) {
@@ -59,6 +78,7 @@ public class PoliticaPrecioTest {
         }
     }
 
+    /** Comprueba que una tarifa inválida se rechaza en vez de calcular un precio engañoso. */
     @Test(expected = IllegalArgumentException.class)
     public void rechazaUnPrecioBaseNegativo() {
         new PrecioNormal().calcularPrecio(-1, 1);
