@@ -24,27 +24,48 @@ este reparto refleja el énfasis de cada uno, no tareas exclusivas. Los cambios
 se publican desde la cuenta Git `laurihsaa`. Ambos deben poder explicar el
 conjunto de la solución en la defensa individual.
 
+## Idea principal y decisiones
+
+- Se usan `List` para que los alquileres y los catálogos crezcan sin un tamaño
+  fijo. Cada alquiler conserva las referencias a su cliente y a su vehículo.
+- Los filtros, la ordenación y el informe usan Streams; las consultas producen
+  resultados nuevos y no reordenan ni alteran la lista guardada.
+- El conversor solo transforma objetos y JSON. El gestor se ocupa de leer y
+  escribir UTF-8. Al cargar, primero se lee y convierte el fichero entero y solo
+  entonces se sustituye la lista, de modo que un error no deja datos a medias.
+- SQLite y Swing son ampliaciones opcionales del enunciado y no forman parte de
+  esta entrega.
+
 ## Comandos y verificación
 
-Desde la raíz del repositorio se puede revisar el estado y el historial:
+Los comandos de Git se ejecutan desde la raíz del repositorio. Sirven para
+revisar los cambios antes de compartirlos:
 
 ```text
-git status
-git log -5 --oneline
-git diff --check
+git status                 # Muestra los archivos modificados o pendientes.
+git log -5 --oneline       # Resume los cinco commits recientes.
+git diff --check           # Detecta espacios en blanco problemáticos.
 ```
 
-Para compilar y ejecutar todas las pruebas, entrar en `practica2` y ejecutar:
+`git log --oneline` sin `-5` mostraría todo el historial; `git diff` permite
+revisar el contenido completo del cambio en vez de comprobar solo sus espacios.
+Para publicar un cambio, se seleccionan los archivos concretos con
+`git add <archivo>`, se guarda con `git commit -m "mensaje"` y se envía con
+`git push origin main`. Se prefiere añadir rutas concretas a `git add .` para no
+incluir por accidente archivos ajenos o generados.
+
+Para compilar y probar, entrar en `practica2`. Maven resuelve las dependencias,
+compila con la configuración del proyecto y ejecuta JUnit:
 
 ```text
-mvn clean test
-mvn clean verify
+mvn clean test       # Limpia la compilación anterior y ejecuta todas las pruebas.
+mvn clean verify     # Además completa el ciclo de verificación y empaquetado.
 ```
 
-`clean test` recompila desde cero y ejecuta las pruebas JUnit. `clean verify`
-repite la comprobación y completa las fases restantes de Maven, incluido el
-empaquetado. Si solo se quiere repetir las pruebas sin limpiar antes, se puede
-usar `mvn test`.
+Se usa `clean` para comprobar una compilación desde cero; si no hace falta
+limpiar, `mvn test` es una alternativa más rápida. `verify` se incluye para
+comprobar también las fases posteriores de Maven, no porque sea necesario generar
+un instalador.
 
 ## Comprobaciones realizadas
 
