@@ -10,6 +10,8 @@ public class Turismo extends Vehiculo {
     public Turismo(String matricula, Categoria categoria, int annio, int plazas, double capacidadMaletero) {
         super(matricula, categoria, annio);
         if (plazas <= 0 || !Double.isFinite(capacidadMaletero) || capacidadMaletero < 0) {
+            // Cualquiera de estas características incorrectas haría inválido el objeto completo;
+            // una validación separada serviría si se necesitara informar cada campo por separado.
             throw new IllegalArgumentException("Las características del turismo no son válidas");
         }
         this.plazas = plazas;

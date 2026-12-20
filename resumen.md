@@ -54,7 +54,7 @@ Para publicar un cambio, se seleccionan los archivos concretos con
 `git push origin main`. Se prefiere añadir rutas concretas a `git add .` para no
 incluir por accidente archivos ajenos o generados.
 
-Para compilar y probar, entrar en `practica2`. Maven resuelve las dependencias,
+Para compilar y probar, entrar en `practica3`. Maven resuelve las dependencias,
 compila con la configuración del proyecto y ejecuta JUnit:
 
 ```text

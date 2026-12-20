@@ -5,10 +5,13 @@ import org.json.JSONObject;
 
 /** Selecciona la subclase de vehículo apropiada según el tipo indicado en JSON. */
 public final class FactoriaVehiculos {
+    // La creación no depende de estado interno; una factoría de instancia sería útil si recibiera
+    // configuración o dependencias externas.
     private FactoriaVehiculos() {
     }
 
     public static Vehiculo getVehiculo(String jsonString) {
+        // Se comprueba null aquí para comunicar el incumplimiento del contrato antes de parsear JSON.
         Objects.requireNonNull(jsonString, "El JSON del vehículo no puede ser null");
         return getVehiculo(new JSONObject(jsonString));
     }
@@ -23,6 +26,8 @@ public final class FactoriaVehiculos {
             case "VehiculoIndustrial":
                 return new VehiculoIndustrial(json);
             default:
+                // Un tipo no reconocido procede de los datos recibidos; IllegalArgumentException
+                // es más apropiada que IllegalStateException, que señalaría un fallo interno.
                 throw new IllegalArgumentException("Tipo de vehículo desconocido: " + tipo);
         }
     }

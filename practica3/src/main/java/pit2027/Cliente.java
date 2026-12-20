@@ -22,6 +22,8 @@ public class Cliente {
     }
 
     private static String requireText(String value, String field) {
+        // NullPointerException identifica la ausencia del dato; el texto vacío se rechaza abajo
+        // como IllegalArgumentException porque sí se recibió un valor, pero no es válido.
         Objects.requireNonNull(value, field + " no puede ser null");
         if (value.trim().isEmpty()) {
             throw new IllegalArgumentException(field + " no puede estar vacío");

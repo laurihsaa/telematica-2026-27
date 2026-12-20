@@ -29,7 +29,7 @@ opcionales de SQLite y Swing no se han incluido.
 
 ## Compilar y probar
 
-Desde esta carpeta, ejecutar:
+Desde la carpeta del módulo `practica3`, ejecutar:
 
 ```text
 mvn test

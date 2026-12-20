@@ -11,11 +11,15 @@ public abstract class Vehiculo {
     private boolean disponible;
 
     protected Vehiculo(String matricula, Categoria categoria, int annio) {
+        // NullPointerException señala datos ausentes; IllegalArgumentException se usa para valores
+        // presentes pero inválidos, como una matrícula vacía o un año imposible.
         Objects.requireNonNull(matricula, "La matrícula no puede ser null");
         if (matricula.trim().isEmpty()) {
             throw new IllegalArgumentException("La matrícula no puede estar vacía");
         }
         this.matricula = matricula;
+        // La categoría es obligatoria igual que la matrícula; validar aquí evita fallos posteriores
+        // al calcular el precio. Se usa el mismo requireNonNull para ambos pre requisitos.
         this.categoria = Objects.requireNonNull(categoria, "La categoría no puede ser null");
         if (annio < 1886) {
             throw new IllegalArgumentException("El año del vehículo no es válido: " + annio);
@@ -64,6 +68,8 @@ public abstract class Vehiculo {
             case SUPERIOR:
                 return 100;
             default:
+                // Una categoría nueva que no se implemente aquí es un defecto del código,
+                // no una entrada incorrecta del usuario; por eso se usa IllegalStateException.
                 throw new IllegalStateException("Categoría no soportada: " + categoria);
         }
     }

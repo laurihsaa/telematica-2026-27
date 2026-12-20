@@ -9,6 +9,8 @@ public class Motocicleta extends Vehiculo {
     public Motocicleta(String matricula, Categoria categoria, int annio, int cilindrada) {
         super(matricula, categoria, annio);
         if (cilindrada <= 0) {
+            // El dato existe, pero no es válido para el dominio: IllegalArgumentException expresa
+            // mejor este caso que una excepción de estado del objeto.
             throw new IllegalArgumentException("La cilindrada debe ser positiva");
         }
         this.cilindrada = cilindrada;

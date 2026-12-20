@@ -6,10 +6,13 @@ import org.json.JSONObject;
 
 /** Reconstruye alquileres desde JSON enlazándolos con clientes y vehículos existentes. */
 public final class FactoriaAlquileres {
+    // No guarda configuración; el constructor privado evita instancias sin uso.
+    // Si la factoría necesitara dependencias configurables, convendría hacerla de instancia.
     private FactoriaAlquileres() {
     }
 
     public static Alquiler getAlquiler(String jsonString) {
+        // Se rechaza null explícitamente antes de crear JSONObject para dar un error claro al llamante.
         Objects.requireNonNull(jsonString, "El JSON del alquiler no puede ser null");
         return getAlquiler(new JSONObject(jsonString));
     }

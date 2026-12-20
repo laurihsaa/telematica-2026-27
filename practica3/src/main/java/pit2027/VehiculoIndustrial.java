@@ -11,6 +11,8 @@ public class VehiculoIndustrial extends Vehiculo {
             int capacidadCarga, int numeroEjes) {
         super(matricula, categoria, annio);
         if (capacidadCarga <= 0 || numeroEjes <= 0) {
+            // Los dos datos son requisitos del dominio y se validan al construir para no almacenar
+            // vehículos que después no puedan seleccionarse o alquilarse correctamente.
             throw new IllegalArgumentException("La carga y los ejes deben ser positivos");
         }
         this.capacidadCarga = capacidadCarga;

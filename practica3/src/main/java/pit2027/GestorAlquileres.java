@@ -59,6 +59,7 @@ public class GestorAlquileres {
     }
 
     public List<Vehiculo> obtenerVehiculos(String tipo) {
+        // Null se rechaza como incumplimiento del contrato; devolver una lista vacía ocultaría el error.
         Objects.requireNonNull(tipo, "El tipo de vehículo no puede ser null");
         return vehiculos.stream()
                 .filter(vehiculo -> vehiculo.getTipo().equalsIgnoreCase(tipo))
@@ -66,6 +67,8 @@ public class GestorAlquileres {
     }
 
     public List<Vehiculo> obtenerVehiculos(String tipo, Categoria categoria) {
+        // Ambos criterios son obligatorios en esta sobrecarga; devolver resultados parciales
+        // confundiría una consulta incompleta con una búsqueda válida.
         Objects.requireNonNull(tipo, "El tipo de vehículo no puede ser null");
         Objects.requireNonNull(categoria, "La categoría no puede ser null");
         return vehiculos.stream()
@@ -75,14 +78,20 @@ public class GestorAlquileres {
     }
 
     public void agregarAlquiler(Alquiler alquiler) {
+        // requireNonNull identifica el dato ausente; las excepciones siguientes separan los
+        // argumentos ajenos del estado válido pero ocupado del vehículo.
         Objects.requireNonNull(alquiler, "El alquiler no puede ser null");
         if (!clientes.contains(alquiler.getCliente())) {
+            // IllegalArgumentException se usa para los datos recibidos que no pertenecen al catálogo;
+            // IllegalStateException queda para el caso de disponibilidad comprobado después.
             throw new IllegalArgumentException("El cliente no pertenece a este gestor");
         }
         if (!vehiculos.contains(alquiler.getVehiculo())) {
+            // No se crea un cliente o vehículo alternativo: el alquiler debe referirse al catálogo actual.
             throw new IllegalArgumentException("El vehículo no pertenece a este gestor");
         }
         if (!alquiler.getVehiculo().isDisponible()) {
+            // El alquiler está bien formado, pero no se puede ejecutar mientras el vehículo esté ocupado.
             throw new IllegalStateException("El vehículo no está disponible");
         }
         alquileres.add(alquiler);
@@ -94,6 +103,7 @@ public class GestorAlquileres {
     }
 
     public List<Alquiler> obtenerAlquileres(Cliente cliente) {
+        // El parámetro es obligatorio para esta búsqueda; null no significa "todos" en esta API.
         Objects.requireNonNull(cliente, "El cliente no puede ser null");
         return alquileres.stream()
                 .filter(alquiler -> alquiler.getCliente().getDni().equals(cliente.getDni()))
@@ -101,8 +111,10 @@ public class GestorAlquileres {
     }
 
     public boolean esClienteFrecuente(Cliente cliente, int umbral) {
+        // requireNonNull diferencia cliente ausente de un cliente válido sin alquileres.
         Objects.requireNonNull(cliente, "El cliente no puede ser null");
         if (umbral < 0) {
+            // Umbral negativo es un argumento inválido; devolver false ocultaría el error de llamada.
             throw new IllegalArgumentException("El umbral no puede ser negativo");
         }
         return alquileres.stream()
@@ -111,8 +123,11 @@ public class GestorAlquileres {
     }
 
     public void devolverAlquiler(Alquiler alquiler) {
+        // Un alquiler ausente no equivale a una devolución correcta, así que falla explícitamente.
         Objects.requireNonNull(alquiler, "El alquiler no puede ser null");
         if (!alquileres.contains(alquiler)) {
+            // La referencia no pertenece al gestor: IllegalArgumentException señala el argumento
+            // incorrecto; IllegalStateException se reserva para una operación bloqueada por estado.
             throw new IllegalArgumentException("El alquiler no está registrado en este gestor");
         }
         alquiler.marcarDevuelto();
@@ -141,18 +156,22 @@ public class GestorAlquileres {
 
     public List<Alquiler> buscarAlquileres(Cliente cliente, String tipoVehiculo,
             LocalDate fechaDesde, LocalDate fechaHasta) {
+        // Una consulta incompleta o invertida se informa como entrada inválida, no como lista vacía.
         if ((fechaDesde == null) != (fechaHasta == null)) {
             throw new IllegalArgumentException("Debe indicar ambas fechas del intervalo.");
         }
         if (fechaDesde != null && fechaHasta.isBefore(fechaDesde)) {
+            // El intervalo invertido es una consulta inválida; no se intercambian fechas en silencio.
             throw new IllegalArgumentException(
                     "La fecha final no puede ser anterior a la fecha inicial.");
         }
         if (tipoVehiculo != null && tipoVehiculo.trim().isEmpty()) {
+            // Se rechaza texto vacío en vez de tratarlo como criterio ausente.
             throw new IllegalArgumentException("El tipo de vehículo no puede estar vacío.");
         }
 
-        // Los filtros opcionales se encadenan para combinar criterios sin mutar la lista.
+        // Streams encadena filtros opcionales sin cambiar la lista; un bucle sería útil si hicieran
+        // falta efectos secundarios, pero aquí solo construimos el resultado.
         return alquileres.stream()
                 .filter(alquiler -> cliente == null
                         || alquiler.getCliente().getDni().equals(cliente.getDni()))
@@ -165,7 +184,8 @@ public class GestorAlquileres {
     }
 
     public List<Alquiler> obtenerAlquileresOrdenadosPorFecha() {
-        // sorted crea un resultado ordenado nuevo; el orden de registro queda intacto.
+        // sorted crea un resultado nuevo; Collections.sort alteraría la lista guardada.
+        // El method reference evita una lambda equivalente: alquiler -> alquiler.getFechaInicio().
         return alquileres.stream()
                 .sorted(Comparator.comparing(Alquiler::getFechaInicio))
                 .collect(Collectors.toList());
@@ -173,10 +193,13 @@ public class GestorAlquileres {
 
     public InformeAlquileres generarInformeAlquileres() {
         long total = alquileres.stream().count();
-        // groupingBy y counting calculan el desglose directamente desde los alquileres.
+        // groupingBy y counting agrupan y cuentan declarativamente; un bucle sería alternativa
+        // si el recuento necesitara reglas de acumulación más complejas.
         Map<String, Long> recuentoPorTipo = alquileres.stream()
                 .collect(Collectors.groupingBy(
                         alquiler -> alquiler.getVehiculo().getTipo(),
+                        // TreeMap mantiene las claves ordenadas al mostrar el informe;
+                        // HashMap sería suficiente si el orden no importara.
                         TreeMap::new,
                         Collectors.counting()));
         return new InformeAlquileres(total, recuentoPorTipo);
@@ -189,6 +212,7 @@ public class GestorAlquileres {
 
         private InformeAlquileres(long total, Map<String, Long> recuentoPorTipo) {
             this.total = total;
+            // Copiar antes de envolver el mapa impide que el llamante conserve una referencia mutable.
             this.recuentoPorTipo = Collections.unmodifiableMap(
                     new LinkedHashMap<>(recuentoPorTipo));
         }
@@ -203,18 +227,22 @@ public class GestorAlquileres {
     }
 
     public void guardarAlquileres(String nombreFichero) throws IOException {
+        // IOException se propaga para que la consola decida cómo informar; el gestor no imprime aquí.
         Path ruta = Paths.get(Objects.requireNonNull(nombreFichero, "La ruta no puede ser null"));
         String textoJson = conversor.serializar(obtenerAlquileres());
-        // try-with-resources cierra el fichero también si la escritura produce un error.
+        // try-with-resources cierra también ante errores; un finally manual es alternativa para
+        // recursos con cierre especial o que no implementan AutoCloseable.
         try (BufferedWriter escritor = Files.newBufferedWriter(ruta, StandardCharsets.UTF_8)) {
             escritor.write(textoJson);
         }
     }
 
     public void cargarAlquileres(String nombreFichero) throws IOException {
+        // readAllBytes es suficiente para ficheros pequeños; BufferedReader escala mejor con archivos grandes.
         Path ruta = Paths.get(Objects.requireNonNull(nombreFichero, "La ruta no puede ser null"));
         String textoJson = new String(Files.readAllBytes(ruta), StandardCharsets.UTF_8);
-        // Se convierte todo primero: si hay un error, la lista actual sigue intacta.
+        // Se convierte todo primero: si hay error, la lista actual sigue intacta. IOException se
+        // propaga para que el llamante decida si informa del error o prueba otra ruta.
         List<Alquiler> alquileresRecuperados = conversor.deserializar(
                 textoJson, clientes, vehiculos);
         Set<String> matriculasOcupadas = alquileresRecuperados.stream()
@@ -228,6 +256,8 @@ public class GestorAlquileres {
     }
 
     public void guardarDatos(String nombreFichero) throws IOException {
+        // Files.write abre y cierra el archivo para una escritura puntual; BufferedWriter sirve mejor
+        // si se desea emitir el JSON por partes o manejar archivos grandes.
         Path ruta = Paths.get(Objects.requireNonNull(nombreFichero, "La ruta no puede ser null"));
         JSONObject datos = new JSONObject()
                 .put("clientes", serializarClientes())
@@ -237,6 +267,10 @@ public class GestorAlquileres {
     }
 
     public void cargarDatos(String nombreFichero) throws IOException {
+        // Se prepara todo en colecciones temporales y se sustituye el estado solo al final;
+        // así un error de conversión no deja catálogos parciales.
+        // La lectura del archivo usa IOException, distinta de los errores de contenido tratados
+        // como IllegalArgumentException a continuación.
         Path ruta = Paths.get(Objects.requireNonNull(nombreFichero, "La ruta no puede ser null"));
         String contenido = new String(Files.readAllBytes(ruta), StandardCharsets.UTF_8);
         JSONObject datos = new JSONObject(contenido);
@@ -247,6 +281,8 @@ public class GestorAlquileres {
         for (int i = 0; i < jsonClientes.length(); i++) {
             Cliente cliente = FactoriaClientes.getCliente(jsonClientes.getJSONObject(i).toString());
             if (clientesPorDni.put(cliente.getDni(), cliente) != null) {
+                // Un DNI duplicado haría ambigua la asociación de alquileres; se rechaza el fichero
+                // en vez de conservar silenciosamente el último registro.
                 throw new IllegalArgumentException("DNI duplicado en el fichero: " + cliente.getDni());
             }
             nuevosClientes.add(cliente);
@@ -258,6 +294,8 @@ public class GestorAlquileres {
         for (int i = 0; i < jsonVehiculos.length(); i++) {
             Vehiculo vehiculo = FactoriaVehiculos.getVehiculo(jsonVehiculos.getJSONObject(i).toString());
             if (vehiculosPorMatricula.put(vehiculo.getMatricula(), vehiculo) != null) {
+                // La matrícula identifica un vehículo; si se repite no se puede reconstruir
+                // una referencia única para los alquileres.
                 throw new IllegalArgumentException(
                         "Matrícula duplicada en el fichero: " + vehiculo.getMatricula());
             }
@@ -274,16 +312,22 @@ public class GestorAlquileres {
             Cliente cliente = clientesPorDni.get(dni);
             Vehiculo vehiculo = vehiculosPorMatricula.get(matricula);
             if (cliente == null || vehiculo == null) {
+                // No se fabrican objetos durante la carga: las referencias desconocidas indican
+                // que el fichero no corresponde a sus propios catálogos.
                 throw new IllegalArgumentException(
                         "El alquiler hace referencia a un cliente o vehículo inexistente");
             }
             Alquiler alquiler = FactoriaAlquileres.getAlquiler(jsonAlquiler, cliente, vehiculo);
             if (!alquiler.isDevuelto()) {
                 if (!vehiculosOcupados.add(matricula)) {
+                    // Solo puede existir un alquiler activo por vehículo; rechazar evita restaurar
+                    // un estado imposible para la aplicación.
                     throw new IllegalArgumentException(
                             "Hay más de un alquiler activo para el vehículo: " + matricula);
                 }
                 if (vehiculo.isDisponible()) {
+                    // El estado guardado contradice el alquiler activo, por lo que la carga se aborta
+                    // en vez de corregir silenciosamente los datos de entrada.
                     throw new IllegalArgumentException(
                             "Un vehículo con un alquiler activo no puede figurar disponible: " + matricula);
                 }
@@ -513,6 +557,7 @@ public class GestorAlquileres {
                         System.out.println("Opción inválida.");
                 }
             } catch (IllegalArgumentException exception) {
+                // El usuario puede corregir la opción; se informa y se deja abierto el menú.
                 System.err.println("No se pudo realizar la consulta: " + exception.getMessage());
             }
         }
@@ -536,6 +581,7 @@ public class GestorAlquileres {
             try {
                 return LocalDate.parse(texto);
             } catch (java.time.format.DateTimeParseException exception) {
+                // La fecha mal escrita se puede volver a introducir; no hace falta cerrar la consola.
                 System.out.println("Fecha inválida; use el formato yyyy-MM-dd.");
             }
         }
@@ -575,6 +621,8 @@ public class GestorAlquileres {
             guardarAlquileres(KeyBoard.readString());
             System.out.println("Alquileres guardados.");
         } catch (IOException | IllegalArgumentException exception) {
+            // La consola informa de errores recuperables y continúa; no se captura Exception en
+            // general porque eso podría esconder fallos de programación.
             System.err.println("No se pudieron guardar los alquileres: " + exception.getMessage());
         }
     }
@@ -585,6 +633,7 @@ public class GestorAlquileres {
             cargarAlquileres(KeyBoard.readString());
             System.out.println("Alquileres recuperados.");
         } catch (IOException | IllegalArgumentException exception) {
+            // Se capturan solo fallos previstos de archivo y conversión para mantener el estado usable.
             System.err.println("No se pudieron recuperar los alquileres: "
                     + exception.getMessage());
         }
@@ -650,6 +699,7 @@ public class GestorAlquileres {
             guardarDatos(KeyBoard.readString());
             System.out.println("Datos guardados.");
         } catch (IOException exception) {
+            // El fallo de escritura se informa aquí, donde se conoce el canal de consola.
             System.err.println("No se pudieron guardar los datos: " + exception.getMessage());
         }
     }
@@ -660,6 +710,8 @@ public class GestorAlquileres {
             cargarDatos(KeyBoard.readString());
             System.out.println("Datos recuperados.");
         } catch (IOException | RuntimeException exception) {
+            // JSON mal formado genera excepciones de ejecución; aquí se informa del fichero inválido.
+            // En código de biblioteca convendría capturar solo JSONException y propagar lo demás.
             System.err.println("No se pudieron recuperar los datos: " + exception.getMessage());
         }
     }

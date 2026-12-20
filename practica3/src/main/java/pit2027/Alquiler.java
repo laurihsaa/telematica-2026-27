@@ -24,11 +24,14 @@ public class Alquiler {
 
     public Alquiler(Vehiculo vehiculo, Cliente cliente, LocalDate fechaInicio,
             LocalDate fechaFin, PoliticasDePrecios politicaPrecio) {
+        // requireNonNull falla pronto con NullPointerException; se reserva IllegalArgumentException
+        // para valores presentes pero inválidos, como un intervalo de fechas invertido.
         this.vehiculo = Objects.requireNonNull(vehiculo, "El vehículo no puede ser null");
         this.cliente = Objects.requireNonNull(cliente, "El cliente no puede ser null");
         this.fechaInicio = Objects.requireNonNull(fechaInicio, "La fecha de inicio no puede ser null");
         this.fechaFin = Objects.requireNonNull(fechaFin, "La fecha de fin no puede ser null");
         if (fechaFin.isBefore(fechaInicio)) {
+            // IllegalArgumentException señala que quien creó el alquiler dio fechas incompatibles.
             throw new IllegalArgumentException("La fecha de fin no puede ser anterior a la de inicio");
         }
         this.politicaPrecio = Objects.requireNonNull(politicaPrecio, "La política no puede ser null");
@@ -76,9 +79,12 @@ public class Alquiler {
     }
 
     public double calcularPrecioAlquiler(LocalDate inicio, LocalDate fin) {
+        // Se comprueban estos parámetros también aquí porque este método acepta un intervalo distinto
+        // del intervalo guardado en el objeto.
         Objects.requireNonNull(inicio, "La fecha de inicio no puede ser null");
         Objects.requireNonNull(fin, "La fecha de fin no puede ser null");
         if (fin.isBefore(inicio)) {
+            // No es IllegalStateException: el objeto está bien, lo inválido es el argumento recibido.
             throw new IllegalArgumentException("La fecha de fin no puede ser anterior a la de inicio");
         }
         long dias = ChronoUnit.DAYS.between(inicio, fin) + 1;
@@ -87,6 +93,7 @@ public class Alquiler {
 
     void marcarDevuelto() {
         if (devuelto) {
+            // IllegalStateException distingue una operación repetida de un dato de entrada inválido.
             throw new IllegalStateException("El alquiler ya está devuelto");
         }
         devuelto = true;
