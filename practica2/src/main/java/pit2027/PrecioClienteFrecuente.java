@@ -1,5 +1,6 @@
 package pit2027;
 
+/** Aplica el descuento de cliente frecuente: 20 % en los tres primeros días y 40 % después. */
 public class PrecioClienteFrecuente implements PoliticaPrecio {
     @Override
     public double calcularPrecio(int precioBaseDiario, long dias) {

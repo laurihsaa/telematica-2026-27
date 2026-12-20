@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Objects;
 import org.json.JSONObject;
 
+/** Reconstruye alquileres desde JSON enlazándolos con clientes y vehículos existentes. */
 public final class FactoriaAlquileres {
     private FactoriaAlquileres() {
     }

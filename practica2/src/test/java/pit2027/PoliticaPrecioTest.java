@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
+/** Comprueba los importes de cada estrategia y el rechazo de entradas no válidas. */
 public class PoliticaPrecioTest {
     @Test
     public void precioNormalMultiplicaBasePorDias() {

@@ -18,6 +18,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+/** Verifica colecciones, consultas y persistencia sin depender de datos externos. */
 public class GestorAlquileresTest {
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();

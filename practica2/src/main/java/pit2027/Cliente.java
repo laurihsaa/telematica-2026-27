@@ -3,6 +3,7 @@ package pit2027;
 import java.util.Objects;
 import org.json.JSONObject;
 
+/** Datos de un cliente; el DNI permite reconocerlo al guardar y recuperar alquileres. */
 public class Cliente {
     private final String nombre;
     private final String dni;

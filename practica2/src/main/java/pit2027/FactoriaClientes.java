@@ -2,6 +2,7 @@ package pit2027;
 
 import java.util.Objects;
 
+/** Centraliza la creación de clientes desde su representación JSON. */
 public final class FactoriaClientes {
     private FactoriaClientes() {
     }

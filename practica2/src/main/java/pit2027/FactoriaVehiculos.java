@@ -3,6 +3,7 @@ package pit2027;
 import java.util.Objects;
 import org.json.JSONObject;
 
+/** Selecciona la subclase de vehículo apropiada según el tipo indicado en JSON. */
 public final class FactoriaVehiculos {
     private FactoriaVehiculos() {
     }

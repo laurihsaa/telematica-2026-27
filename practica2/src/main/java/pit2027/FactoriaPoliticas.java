@@ -2,6 +2,7 @@ package pit2027;
 
 import java.util.Objects;
 
+/** Convierte la opción elegida en consola en una estrategia de cálculo de precio. */
 public final class FactoriaPoliticas {
     private FactoriaPoliticas() {
     }

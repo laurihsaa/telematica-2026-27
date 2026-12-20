@@ -22,6 +22,10 @@ import java.util.stream.Collectors;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+/**
+ * Coordina catálogos, alquileres, consultas, consola y persistencia sin mover
+ * esas responsabilidades al conversor JSON ni a las clases del dominio.
+ */
 public class GestorAlquileres {
     private List<Alquiler> alquileres = new ArrayList<>();
     private final List<Cliente> clientes = new ArrayList<>();
@@ -148,6 +152,7 @@ public class GestorAlquileres {
             throw new IllegalArgumentException("El tipo de vehículo no puede estar vacío.");
         }
 
+        // Los filtros opcionales se encadenan para combinar criterios sin mutar la lista.
         return alquileres.stream()
                 .filter(alquiler -> cliente == null
                         || alquiler.getCliente().getDni().equals(cliente.getDni()))
@@ -160,6 +165,7 @@ public class GestorAlquileres {
     }
 
     public List<Alquiler> obtenerAlquileresOrdenadosPorFecha() {
+        // sorted crea un resultado ordenado nuevo; el orden de registro queda intacto.
         return alquileres.stream()
                 .sorted(Comparator.comparing(Alquiler::getFechaInicio))
                 .collect(Collectors.toList());
@@ -167,6 +173,7 @@ public class GestorAlquileres {
 
     public InformeAlquileres generarInformeAlquileres() {
         long total = alquileres.stream().count();
+        // groupingBy y counting calculan el desglose directamente desde los alquileres.
         Map<String, Long> recuentoPorTipo = alquileres.stream()
                 .collect(Collectors.groupingBy(
                         alquiler -> alquiler.getVehiculo().getTipo(),
@@ -175,6 +182,7 @@ public class GestorAlquileres {
         return new InformeAlquileres(total, recuentoPorTipo);
     }
 
+    /** Resultado de solo lectura para que quien consulta no altere el informe. */
     public static final class InformeAlquileres {
         private final long total;
         private final Map<String, Long> recuentoPorTipo;
@@ -197,6 +205,7 @@ public class GestorAlquileres {
     public void guardarAlquileres(String nombreFichero) throws IOException {
         Path ruta = Paths.get(Objects.requireNonNull(nombreFichero, "La ruta no puede ser null"));
         String textoJson = conversor.serializar(obtenerAlquileres());
+        // try-with-resources cierra el fichero también si la escritura produce un error.
         try (BufferedWriter escritor = Files.newBufferedWriter(ruta, StandardCharsets.UTF_8)) {
             escritor.write(textoJson);
         }
@@ -205,6 +214,7 @@ public class GestorAlquileres {
     public void cargarAlquileres(String nombreFichero) throws IOException {
         Path ruta = Paths.get(Objects.requireNonNull(nombreFichero, "La ruta no puede ser null"));
         String textoJson = new String(Files.readAllBytes(ruta), StandardCharsets.UTF_8);
+        // Se convierte todo primero: si hay un error, la lista actual sigue intacta.
         List<Alquiler> alquileresRecuperados = conversor.deserializar(
                 textoJson, clientes, vehiculos);
         Set<String> matriculasOcupadas = alquileresRecuperados.stream()
@@ -548,6 +558,7 @@ public class GestorAlquileres {
         }
     }
 
+    /** Mantiene juntas las dos fechas para no pasar un intervalo incompleto. */
     private static final class IntervaloFechas {
         private final LocalDate desde;
         private final LocalDate hasta;

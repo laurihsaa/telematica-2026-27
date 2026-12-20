@@ -2,6 +2,7 @@ package pit2027;
 
 import java.util.Scanner;
 
+/** Lectura compartida de consola; un único Scanner evita envolver System.in varias veces. */
 public final class KeyBoard {
     private static final Scanner SCANNER = new Scanner(System.in);
 

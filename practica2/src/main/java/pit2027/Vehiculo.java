@@ -3,6 +3,7 @@ package pit2027;
 import java.util.Objects;
 import org.json.JSONObject;
 
+/** Base común para los tipos concretos; centraliza identificación, categoría y disponibilidad. */
 public abstract class Vehiculo {
     private final String matricula;
     private final Categoria categoria;

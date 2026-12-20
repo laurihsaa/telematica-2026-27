@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import org.junit.Test;
 import org.json.JSONObject;
 
+/** Comprueba que las factorías reconstruyen el tipo correcto desde JSON. */
 public class FactoriaTest {
     @Test
     public void clienteSeSerializaYSeRecupera() {

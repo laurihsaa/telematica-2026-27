@@ -2,6 +2,7 @@ package pit2027;
 
 import org.json.JSONObject;
 
+/** Turismo con plazas y capacidad de maletero, además de los datos comunes del vehículo. */
 public class Turismo extends Vehiculo {
     private final int plazas;
     private final double capacidadMaletero;

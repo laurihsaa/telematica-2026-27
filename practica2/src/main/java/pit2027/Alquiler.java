@@ -5,6 +5,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import org.json.JSONObject;
 
+/**
+ * Une un cliente, un vehículo y un intervalo de fechas; conserva también la
+ * política elegida para que el precio se calcule con la estrategia adecuada.
+ */
 public class Alquiler {
     private final Vehiculo vehiculo;
     private final Cliente cliente;
@@ -63,6 +67,7 @@ public class Alquiler {
     }
 
     public long getDiasAlquiler() {
+        // Los dos extremos cuentan como días alquilados, por eso se suma uno.
         return ChronoUnit.DAYS.between(fechaInicio, fechaFin) + 1;
     }
 

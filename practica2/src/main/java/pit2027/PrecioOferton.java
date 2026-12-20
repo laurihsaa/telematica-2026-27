@@ -1,5 +1,6 @@
 package pit2027;
 
+/** Aplica el precio promocional y un descuento adicional cuando el alquiler supera siete días. */
 public class PrecioOferton implements PoliticaPrecio {
     @Override
     public double calcularPrecio(int precioBaseDiario, long dias) {

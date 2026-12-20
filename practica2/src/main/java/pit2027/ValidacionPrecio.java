@@ -1,5 +1,6 @@
 package pit2027;
 
+/** Comparte las comprobaciones de base y duración para evitar reglas distintas entre políticas. */
 final class ValidacionPrecio {
     private ValidacionPrecio() {
     }

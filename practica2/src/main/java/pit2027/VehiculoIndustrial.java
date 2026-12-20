@@ -2,6 +2,7 @@ package pit2027;
 
 import org.json.JSONObject;
 
+/** Vehículo industrial con capacidad de carga y número de ejes propios de su tipo. */
 public class VehiculoIndustrial extends Vehiculo {
     private final int capacidadCarga;
     private final int numeroEjes;

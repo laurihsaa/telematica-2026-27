@@ -2,6 +2,7 @@ package pit2027;
 
 import org.json.JSONObject;
 
+/** Vehículo de dos ruedas; añade la cilindrada y reutiliza los datos comunes de Vehiculo. */
 public class Motocicleta extends Vehiculo {
     private final int cilindrada;
 
